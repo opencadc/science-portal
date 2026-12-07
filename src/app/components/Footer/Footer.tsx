@@ -146,15 +146,25 @@ function FooterSupportCard({ link }: { link: FooterLink }) {
           {link.label}
         </Typography>
         {link.description ? (
-          <Typography component="span" variant="caption" color="text.disabled" aria-hidden>
+          <Typography
+            component="span"
+            variant="caption"
+            aria-hidden
+            sx={{
+              color: 'text.disabled',
+            }}
+          >
             ·
           </Typography>
         ) : null}
         {link.description ? (
           <Typography
             variant="caption"
-            color="text.secondary"
-            sx={{ lineHeight: 1.3, whiteSpace: 'nowrap' }}
+            sx={{
+              color: 'text.secondary',
+              lineHeight: 1.3,
+              whiteSpace: 'nowrap',
+            }}
           >
             {link.description}
           </Typography>
@@ -253,7 +263,12 @@ export const Footer: React.FC<FooterProps> = ({
             borderColor: 'divider',
           }}
         >
-          <Typography variant="caption" color="text.secondary">
+          <Typography
+            variant="caption"
+            sx={{
+              color: 'text.secondary',
+            }}
+          >
             {copyright}
           </Typography>
         </Box>

@@ -47,12 +47,7 @@ export function SessionLogPage({ sessionId, logView }: SessionLogPageProps) {
   return (
     <Box component="main" sx={{ flex: 1, pt: { xs: 3, md: 4 } }}>
       <Container maxWidth="xl" sx={{ mb: 4, px: { xs: 2, sm: 3 } }}>
-        <Button
-          href={`${basePath}/`}
-          startIcon={<ArrowBackIcon />}
-          size="small"
-          sx={{ mb: 2 }}
-        >
+        <Button href={`${basePath}/`} startIcon={<ArrowBackIcon />} size="small" sx={{ mb: 2 }}>
           Back to sessions
         </Button>
 
@@ -61,7 +56,12 @@ export function SessionLogPage({ sessionId, logView }: SessionLogPageProps) {
             <Typography variant="h5" component="h1" gutterBottom>
               Sign in to continue
             </Typography>
-            <Typography variant="body2" color="text.secondary">
+            <Typography
+              variant="body2"
+              sx={{
+                color: 'text.secondary',
+              }}
+            >
               Sign in to view {isLogsView ? 'logs' : 'events'} for this session.
             </Typography>
           </Box>
@@ -77,7 +77,14 @@ export function SessionLogPage({ sessionId, logView }: SessionLogPageProps) {
             headerActions={<SkahaApiLinkActions sessionId={sessionId} logView={logView} />}
           >
             {isLoading ? (
-              <Box display="flex" justifyContent="center" alignItems="center" py={4}>
+              <Box
+                sx={{
+                  display: 'flex',
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  py: 4,
+                }}
+              >
                 <CircularProgress />
               </Box>
             ) : (

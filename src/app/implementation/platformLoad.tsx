@@ -45,7 +45,12 @@ function PlatformMetricsSection({
 
   if (!data && !isLoading) {
     return (
-      <Typography variant="body1" color="text.secondary">
+      <Typography
+        variant="body1"
+        sx={{
+          color: 'text.secondary',
+        }}
+      >
         {PLATFORM_STATS_UNAVAILABLE}
       </Typography>
     );
@@ -95,7 +100,12 @@ function PlatformMetricsSection({
                   `linear-gradient(to right, ${t.palette.success.light}, ${t.palette.warning.main}, ${t.palette.error.main})`,
               }}
             />
-            <Typography variant="caption" color="text.secondary">
+            <Typography
+              variant="caption"
+              sx={{
+                color: 'text.secondary',
+              }}
+            >
               Used
             </Typography>
           </Box>
@@ -109,13 +119,24 @@ function PlatformMetricsSection({
                 backgroundColor: trackColor,
               }}
             />
-            <Typography variant="caption" color="text.secondary">
+            <Typography
+              variant="caption"
+              sx={{
+                color: 'text.secondary',
+              }}
+            >
               Free
             </Typography>
           </Box>
         </Box>
         {formattedLastUpdate && (
-          <Typography variant="caption" color="text.secondary" noWrap>
+          <Typography
+            variant="caption"
+            noWrap
+            sx={{
+              color: 'text.secondary',
+            }}
+          >
             {formattedLastUpdate}
           </Typography>
         )}

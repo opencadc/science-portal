@@ -11,12 +11,17 @@ const sizeMapping = {
 } as const;
 
 export const TextFieldImpl = React.forwardRef<HTMLDivElement, TextFieldProps>(
-  ({ size = 'md', variant = 'outlined', fullWidth = true, ...props }, ref) => {
+  ({ size = 'md', variant = 'outlined', fullWidth = true, slotProps, ...props }, ref) => {
     const muiSize = sizeMapping[size];
     const helperTextId =
       props.helperText && (props.error || props.helperText)
         ? `${props.id || 'textfield'}-helper-text`
         : undefined;
+    // Callback-style slot props are passed through untouched.
+    const htmlInputProps =
+      typeof slotProps?.htmlInput === 'object' ? slotProps.htmlInput : undefined;
+    const formHelperTextProps =
+      typeof slotProps?.formHelperText === 'object' ? slotProps.formHelperText : undefined;
 
     return (
       <MuiTextField
@@ -24,16 +29,6 @@ export const TextFieldImpl = React.forwardRef<HTMLDivElement, TextFieldProps>(
         size={muiSize}
         variant={variant}
         fullWidth={fullWidth}
-        FormHelperTextProps={{
-          id: helperTextId,
-        }}
-        inputProps={{
-          'aria-describedby':
-            props.error && helperTextId
-              ? helperTextId
-              : props['aria-describedby'] || props.inputProps?.['aria-describedby'],
-          ...props.inputProps,
-        }}
         sx={(theme) => ({
           fontFamily: theme.typography.fontFamily,
           '& .MuiInputLabel-root': {
@@ -132,6 +127,23 @@ export const TextFieldImpl = React.forwardRef<HTMLDivElement, TextFieldProps>(
           },
         })}
         {...props}
+        slotProps={{
+          ...slotProps,
+          htmlInput:
+            typeof slotProps?.htmlInput === 'function'
+              ? slotProps.htmlInput
+              : {
+                  'aria-describedby':
+                    props.error && helperTextId
+                      ? helperTextId
+                      : props['aria-describedby'] || htmlInputProps?.['aria-describedby'],
+                  ...htmlInputProps,
+                },
+          formHelperText:
+            typeof slotProps?.formHelperText === 'function'
+              ? slotProps.formHelperText
+              : { id: helperTextId, ...formHelperTextProps },
+        }}
       />
     );
   },

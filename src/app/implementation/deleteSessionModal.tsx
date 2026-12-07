@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Button, Typography } from '@mui/material';
-import { DeleteOutline as DeleteIcon } from '@mui/icons-material';
+import { DeleteOutlineOutlined as DeleteIcon } from '@mui/icons-material';
 import { PortalModal } from '@/app/components/PortalModal/PortalModal';
 import { DeleteSessionModalProps } from '@/app/types/DeleteSessionModalProps';
 
@@ -36,7 +36,13 @@ export const DeleteSessionModalImpl = React.forwardRef<HTMLDivElement, DeleteSes
         <Typography id="delete-session-dialog-description" gutterBottom>
           Do you really want to delete this session? This process cannot be undone.
         </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: 'text.secondary',
+            mt: 2,
+          }}
+        >
           Session name {sessionName}, id {sessionId}
         </Typography>
       </PortalModal>

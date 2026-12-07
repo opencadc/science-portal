@@ -1,32 +1,17 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import {
-  Typography,
-  Box,
-  Skeleton,
-  Tooltip,
-  Popover,
-  IconButton,
-  ButtonBase,
-} from '@mui/material';
+import { Typography, Box, Skeleton, Tooltip, Popover, IconButton, ButtonBase } from '@mui/material';
 import {
   Close as CloseIcon,
   Refresh as RefreshIcon,
   FolderOutlined as StorageIcon,
 } from '@mui/icons-material';
 import { useTheme } from '@mui/material/styles';
-import {
-  UserStorageWidgetProps,
-  StorageData,
-} from '@/app/types/UserStorageWidgetProps';
+import { UserStorageWidgetProps, StorageData } from '@/app/types/UserStorageWidgetProps';
 import { UsageRing } from '@/app/components/UsageRing/UsageRing';
 import { tokens } from '@/app/design-system/tokens';
-import {
-  USAGE_RING_SIZE,
-  usageFillColor,
-  usageTrackColor,
-} from '@/app/design-system/usageMeter';
+import { USAGE_RING_SIZE, usageFillColor, usageTrackColor } from '@/app/design-system/usageMeter';
 import { formatRelativeToNow } from '@/lib/utils/relative-time';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
@@ -152,7 +137,9 @@ function StorageDetailsPanel({
   }, [displayData?.date, dateFormatter]);
 
   const sizeTotalsModifiedRelative = useMemo(() => {
-    return displayData?.date ? formatRelativeStorageModified(displayData.date, relativeNowMs) : null;
+    return displayData?.date
+      ? formatRelativeStorageModified(displayData.date, relativeNowMs)
+      : null;
   }, [displayData?.date, relativeNowMs]);
 
   useEffect(() => {
@@ -179,8 +166,12 @@ function StorageDetailsPanel({
           ) : pathLabel ? (
             <Typography
               variant="body2"
-              color="text.secondary"
-              sx={{ minWidth: 0, flex: 1, wordBreak: 'break-all' }}
+              sx={{
+                color: 'text.secondary',
+                minWidth: 0,
+                flex: 1,
+                wordBreak: 'break-all',
+              }}
             >
               <Box component="span" sx={{ fontWeight: 600 }}>
                 Path:{' '}
@@ -230,7 +221,12 @@ function StorageDetailsPanel({
           {errorMessage}
         </Typography>
       ) : !displayData && !isLoading ? (
-        <Typography variant="body2" color="text.secondary">
+        <Typography
+          variant="body2"
+          sx={{
+            color: 'text.secondary',
+          }}
+        >
           {emptyMessage}
         </Typography>
       ) : (
@@ -256,10 +252,13 @@ function StorageDetailsPanel({
                 </Typography>
                 <Typography
                   variant="body2"
-                  color="text.secondary"
-                  sx={{ fontFamily: tokens.typography.fontFamily.mono }}
+                  sx={{
+                    color: 'text.secondary',
+                    fontFamily: tokens.typography.fontFamily.mono,
+                  }}
                 >
-                  {fileSizeFormatter(displayData?.size ?? 0)} / {fileSizeFormatter(displayData?.quota ?? 0)}
+                  {fileSizeFormatter(displayData?.size ?? 0)} /{' '}
+                  {fileSizeFormatter(displayData?.quota ?? 0)}
                 </Typography>
               </>
             )}
@@ -313,26 +312,36 @@ function StorageDetailsPanel({
                       flexShrink: 0,
                     }}
                   />
-                  <Typography variant="caption" color="text.secondary">
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      color: 'text.secondary',
+                    }}
+                  >
                     {item.label}
                   </Typography>
                 </Box>
               ))}
             </Box>
-            {sizeTotalsModifiedRelative && sizeTotalsModifiedRelative !== 'Unknown' && !isLoading && (
-              <Tooltip
-                title={sizeTotalsModifiedAbsolute ? `${sizeTotalsModifiedAbsolute}` : 'Unknown'}
-              >
-                <Typography
-                  variant="body2"
-                  color="text.secondary"
-                  noWrap
-                  sx={{ flexShrink: 0, textAlign: 'right' }}
+            {sizeTotalsModifiedRelative &&
+              sizeTotalsModifiedRelative !== 'Unknown' &&
+              !isLoading && (
+                <Tooltip
+                  title={sizeTotalsModifiedAbsolute ? `${sizeTotalsModifiedAbsolute}` : 'Unknown'}
                 >
-                  Modified {sizeTotalsModifiedRelative}
-                </Typography>
-              </Tooltip>
-            )}
+                  <Typography
+                    variant="body2"
+                    noWrap
+                    sx={{
+                      color: 'text.secondary',
+                      flexShrink: 0,
+                      textAlign: 'right',
+                    }}
+                  >
+                    Modified {sizeTotalsModifiedRelative}
+                  </Typography>
+                </Tooltip>
+              )}
           </Box>
         </>
       )}

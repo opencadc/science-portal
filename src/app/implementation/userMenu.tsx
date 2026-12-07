@@ -10,7 +10,7 @@ import {
   ListItemText,
   Divider,
 } from '@mui/material';
-import { AccountCircle, PersonOutline, VpnKey, Verified, Logout } from '@mui/icons-material';
+import { AccountCircle, PersonOutlineOutlined as PersonOutline, VpnKey, Verified, Logout } from '@mui/icons-material';
 import { UserMenuProps } from '@/app/types/UserMenuProps';
 
 export const UserMenuImpl = React.forwardRef<HTMLDivElement, UserMenuProps>(

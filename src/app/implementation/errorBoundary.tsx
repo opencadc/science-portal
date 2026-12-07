@@ -11,7 +11,7 @@ import { Box } from '@/app/components/Box/Box';
 import { Typography } from '@/app/components/Typography/Typography';
 import { Button } from '@/app/components/Button/Button';
 import { Alert, AlertTitle, Paper } from '@mui/material';
-import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
+import ErrorOutlineIcon from '@mui/icons-material/ErrorOutlineOutlined';
 import RefreshIcon from '@mui/icons-material/Refresh';
 
 // Default error fallback component
@@ -87,7 +87,6 @@ export const ErrorFallback: React.FC<ErrorFallbackProps> = ({
         <Typography
           variant="body1"
           color="secondary"
-          paragraph
           sx={{
             fontSize: '1.125rem',
             lineHeight: 1.6,

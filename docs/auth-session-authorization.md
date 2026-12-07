@@ -138,7 +138,7 @@ SRC hosts are documented as accepting **SKA IAM** tokens. CANFAR hosts accept **
 | `forwardCookies` | same | Raw `Cookie` header |
 | `fetchExternalApi` | same | Upstream fetch; OIDC `credentials: 'omit'` |
 | `auth-middleware.ts` | `src/app/api/lib/auth-middleware.ts` | `requireAuth` / `checkAuthentication` — **unused by any route** |
-| `middleware.ts` | repo root | OIDC gate; `/api/auth/*` excluded |
+| `proxy.ts` (Next 16 middleware) | repo root | OIDC gate; `/api/auth/*` excluded |
 | `server-config.ts` | `src/app/api/lib/server-config.ts` | Mode-aware Skaha/storage bases |
 | `debug/session` | `src/app/api/debug/session/route.ts` | Dumps session + token prefix. **Remove from production.** |
 
@@ -400,7 +400,7 @@ One `storage.baseUrl` is used for two incompatible path styles.
 
 ## Middleware vs “logged in”
 
-OIDC (`middleware.ts`):
+OIDC (`proxy.ts`):
 
 - Public: `/`, `/oidc-callback`, `/api/public-config`, `/api/health*`, `/api/metrics`
 - Dead session (`!session` **or** `session.error === 'RefreshAccessTokenError'`): `/api/*` → 401 `{ error, message: 'Session required' }`; pages → `/`
@@ -678,7 +678,7 @@ Existing tests cover Zustand auth **modals**, session quota math, VOSpace XML, i
 | Path | Why it is on the critical path |
 |------|--------------------------------|
 | `src/auth.ts` | Token lifecycle, refresh, replica warning |
-| `middleware.ts` | OIDC 401 gate; matcher excludes `/api/auth` |
+| `proxy.ts` | OIDC 401 gate; matcher excludes `/api/auth` |
 | `src/app/providers/AuthProvider.tsx` | Poll, 401 listener, forced sign-out |
 | `src/lib/hooks/useAuth.ts` | UI authenticated bit (OIDC gap) |
 | `src/app/api/lib/api-utils.ts` | FAH / cookies / upstream fetch |

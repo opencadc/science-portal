@@ -13,7 +13,7 @@ import {
   useAuthModeSync,
 } from '@/lib/hooks/useAuth';
 import type { LoginCredentials } from '@/lib/api/login';
-import { PersonOutline, VpnKey, Verified, Logout as LogoutIcon } from '@mui/icons-material';
+import { PersonOutlineOutlined as PersonOutline, VpnKey, Verified, Logout as LogoutIcon } from '@mui/icons-material';
 import { Box, CircularProgress, Typography } from '@mui/material';
 import { UPDATE_PROFILE_URL, getCertificateUrl } from '@/lib/config/site-config';
 import { saveCredentials, getCredentials, removeCredentials } from '@/lib/auth/token-storage';
@@ -262,7 +262,14 @@ export function AppBarWithAuth({
   ) : isOIDCMode && isOidcLoginPending ? (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
       <CircularProgress size={20} color="inherit" />
-      <Typography component="span" variant="body2" color="inherit" sx={{ whiteSpace: 'nowrap' }}>
+      <Typography
+        component="span"
+        variant="body2"
+        sx={{
+          color: 'inherit',
+          whiteSpace: 'nowrap',
+        }}
+      >
         Signing in…
       </Typography>
     </Box>
@@ -305,10 +312,7 @@ export function AppBarWithAuth({
       {/* Reset-password modal is still triggered from the authenticated
           user-account menu (`handleResetPassword`). */}
       {!isOIDCMode && (
-        <ResetPasswordModal
-          open={resetPasswordModal.open}
-          onClose={closeResetPassword}
-        />
+        <ResetPasswordModal open={resetPasswordModal.open} onClose={closeResetPassword} />
       )}
     </>
   );

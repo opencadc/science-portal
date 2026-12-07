@@ -96,11 +96,14 @@ export const ListItemImplementation: React.FC<ExtendedListItemProps> = ({
         <ListItemText
           primary={primary}
           secondary={secondary}
-          primaryTypographyProps={{
-            variant: variant === 'file' ? 'body2' : 'body1',
-          }}
-          secondaryTypographyProps={{
-            variant: 'caption',
+          slotProps={{
+            primary: {
+              variant: variant === 'file' ? 'body2' : 'body1',
+            },
+
+            secondary: {
+              variant: 'caption',
+            },
           }}
         />
       ) : (

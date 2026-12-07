@@ -187,7 +187,13 @@ export const LoginModalImpl = React.forwardRef<HTMLDivElement, LoginModalProps>(
         {...dialogProps}
       >
         <DialogTitle id="login-dialog-title" sx={{ pr: 2 }}>
-          <Box display="flex" alignItems="center" justifyContent="space-between">
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
+          >
             {title || 'Sign in'}
             <IconButton
               aria-label="Close login dialog"
@@ -230,8 +236,10 @@ export const LoginModalImpl = React.forwardRef<HTMLDivElement, LoginModalProps>(
                 aria-required="true"
                 aria-invalid={!!formErrors.username}
                 aria-describedby={formErrors.username ? 'login-username-error' : undefined}
-                FormHelperTextProps={{
-                  id: formErrors.username ? 'login-username-error' : undefined,
+                slotProps={{
+                  formHelperText: {
+                    id: formErrors.username ? 'login-username-error' : undefined,
+                  },
                 }}
               />
 
@@ -250,22 +258,24 @@ export const LoginModalImpl = React.forwardRef<HTMLDivElement, LoginModalProps>(
                 aria-required="true"
                 aria-invalid={!!formErrors.password}
                 aria-describedby={formErrors.password ? 'login-password-error' : undefined}
-                FormHelperTextProps={{
-                  id: formErrors.password ? 'login-password-error' : undefined,
-                }}
-                InputProps={{
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      <IconButton
-                        aria-label="toggle password visibility"
-                        onClick={handleTogglePasswordVisibility}
-                        edge="end"
-                        disabled={showLoading}
-                      >
-                        {showPassword ? <VisibilityOff /> : <Visibility />}
-                      </IconButton>
-                    </InputAdornment>
-                  ),
+                slotProps={{
+                  formHelperText: {
+                    id: formErrors.password ? 'login-password-error' : undefined,
+                  },
+                  input: {
+                    endAdornment: (
+                      <InputAdornment position="end">
+                        <IconButton
+                          aria-label="toggle password visibility"
+                          onClick={handleTogglePasswordVisibility}
+                          edge="end"
+                          disabled={showLoading}
+                        >
+                          {showPassword ? <VisibilityOff /> : <Visibility />}
+                        </IconButton>
+                      </InputAdornment>
+                    ),
+                  },
                 }}
               />
 

@@ -135,9 +135,11 @@ export const SelectImpl = React.forwardRef<HTMLDivElement, SelectProps>(
             },
           })}
           MenuProps={{
-            PaperProps: {
-              sx: {
-                maxHeight: 300,
+            slotProps: {
+              paper: {
+                sx: {
+                  maxHeight: 300,
+                },
               },
             },
             transformOrigin: {

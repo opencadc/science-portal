@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Button, Typography, Box } from '@mui/material';
-import { ErrorOutline as ErrorIcon, RocketLaunch as RequestIcon } from '@mui/icons-material';
+import { ErrorOutlineOutlined as ErrorIcon, RocketLaunch as RequestIcon } from '@mui/icons-material';
 import { PortalModal } from '@/app/components/PortalModal/PortalModal';
 import { SessionRequestModalProps } from '../types/SessionRequestModalProps';
 import { firstJavaErrorLine } from '@/lib/api/http-error';
@@ -86,12 +86,25 @@ export const SessionRequestModalImpl: React.FC<SessionRequestModalProps> = ({
         )
       }
     >
-      <Box display="flex" flexDirection="column" alignItems="center" textAlign="center" py={2}>
+      <Box
+        sx={{
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          textAlign: 'center',
+          py: 2,
+        }}
+      >
         {isError && <ErrorIcon sx={{ fontSize: 48, color: 'error.main', mb: 2 }} />}
         <Typography variant="h6" gutterBottom>
           {statusMessage}
         </Typography>
-        <Typography variant="body2" color="text.secondary">
+        <Typography
+          variant="body2"
+          sx={{
+            color: 'text.secondary',
+          }}
+        >
           {statusDescription}
         </Typography>
       </Box>

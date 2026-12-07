@@ -38,21 +38,23 @@ export const TooltipImpl: React.FC<TooltipProps> = ({
       arrow={arrow}
       enterDelay={enterDelay}
       leaveDelay={leaveDelay}
-      componentsProps={{
+      {...props}
+      slotProps={{
         tooltip: {
           sx: tooltipStyles,
         },
+
         popper: {
           sx: popperStyles,
         },
-      }}
-      TransitionProps={{
-        timeout: {
-          enter: 200,
-          exit: 100,
+
+        transition: {
+          timeout: {
+            enter: 200,
+            exit: 100,
+          },
         },
       }}
-      {...props}
     >
       {children}
     </MuiTooltip>

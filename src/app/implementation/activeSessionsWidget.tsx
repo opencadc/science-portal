@@ -124,9 +124,12 @@ export function ActiveSessionsWidgetImpl({
           {hasMoreSessions && (
             <Typography
               variant="body2"
-              color="text.secondary"
               align="center"
-              sx={{ pt: 1, flexShrink: 0 }}
+              sx={{
+                color: 'text.secondary',
+                pt: 1,
+                flexShrink: 0,
+              }}
             >
               And {sessions.length - maxSessionsToShow} more...
             </Typography>
@@ -168,8 +171,7 @@ export function ActiveSessionsWidgetImpl({
             <Typography
               variant="body2"
               sx={{
-                color:
-                  theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.3)',
+                color: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.3)',
                 fontWeight: 400,
               }}
             >

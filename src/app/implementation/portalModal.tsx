@@ -88,17 +88,37 @@ export const PortalModalImpl = React.forwardRef<HTMLDivElement, PortalModalProps
         fullWidth
         fullScreen={fullScreenMobile && isMobile}
         aria-labelledby={titleId}
-        disableEscapeKeyDown={disableClose}
       >
         <DialogTitle id={titleId} sx={{ m: 0, p: 2, pr: showCloseButton ? 1 : 2 }}>
-          <Box display="flex" alignItems="center" justifyContent="space-between" gap={1}>
-            <Box display="flex" alignItems="center" gap={1} minWidth={0}>
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 1,
+            }}
+          >
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 1,
+                minWidth: 0,
+              }}
+            >
               {icon}
               <Typography variant="h6" component="span" noWrap>
                 {title}
               </Typography>
             </Box>
-            <Box display="flex" alignItems="center" gap={0.5} flexShrink={0}>
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 0.5,
+                flexShrink: 0,
+              }}
+            >
               {headerActions}
               {refreshButton}
               {showCloseButton && (
@@ -155,7 +175,14 @@ export const PortalModalImpl = React.forwardRef<HTMLDivElement, PortalModalProps
           )}
 
           {showInitialSpinner && isLoading && (
-            <Box display="flex" justifyContent="center" alignItems="center" py={4}>
+            <Box
+              sx={{
+                display: 'flex',
+                justifyContent: 'center',
+                alignItems: 'center',
+                py: 4,
+              }}
+            >
               <CircularProgress />
             </Box>
           )}

@@ -22,7 +22,13 @@ export const SessionRenewModalImpl = React.forwardRef<HTMLDivElement, SessionRen
           Extending this session using the platform&apos;s configured session lifetime.
         </Typography>
         {sessionName && (
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+          <Typography
+            variant="body2"
+            sx={{
+              color: 'text.secondary',
+              mt: 1,
+            }}
+          >
             Session: {sessionName}
             {sessionId && ` (${sessionId})`}
           </Typography>
