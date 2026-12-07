@@ -5,6 +5,7 @@
  */
 
 import { getProcessEnv } from '@/lib/config/safe-process-env';
+import { getSkahaBaseUrl } from '@/lib/config/skaha-config';
 import {
   STORAGE_MANAGEMENT_URL,
   GROUP_MANAGEMENT_URL,
@@ -41,6 +42,8 @@ export type PublicRuntimeConfig = {
   serviceUrls: ServiceNavUrls;
   /** Cred service base (scheme + host + path). CANFAR "Obtain Certificate" uses `/generate`. */
   certificateUrl: string;
+  /** Skaha API base for the active auth mode (CANFAR or SRC), e.g. `https://ws-uv.canfar.net/skaha`. */
+  skahaApiUrl: string;
 };
 
 export function getPublicRuntimeConfigFromEnv(): PublicRuntimeConfig {
@@ -66,5 +69,6 @@ export function getPublicRuntimeConfigFromEnv(): PublicRuntimeConfig {
         getProcessEnv('NEXT_PUBLIC_SERVICE_OPENSTACK_CLOUD_URL') || OPENSTACK_CLOUD_URL,
     },
     certificateUrl: getProcessEnv('NEXT_PUBLIC_CERTIFICATE_URL') || CERTIFICATE_BASE_URL,
+    skahaApiUrl: getSkahaBaseUrl(),
   };
 }

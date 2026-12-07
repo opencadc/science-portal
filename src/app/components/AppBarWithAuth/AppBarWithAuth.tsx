@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppBar } from '@/app/components/AppBar/AppBar';
 import { AppBarProps } from '@/app/types/AppBarProps';
 import { LoginModal } from '@/app/components/LoginModal/LoginModal';
@@ -53,6 +53,7 @@ export function AppBarWithAuth({
   const oidcLoginInFlightRef = useRef(false);
   const { data: authStatus, isLoading: isCheckingAuth } = useAuthStatus();
   const { mutate: login, isPending: isLoggingIn, error: loginError } = useLogin();
+  const [isRedirectingToSso, setIsRedirectingToSso] = useState(false);
   const { mutate: logout } = useLogout();
   const { login: oidcLogin, isOIDCMode } = useOIDCLogin();
   const { certificateUrl } = usePublicRuntimeConfig();
@@ -82,9 +83,16 @@ export function AppBarWithAuth({
           password: credentials.password,
         },
         {
-          onSuccess: () => {
+          onSuccess: ({ ssoUrl }) => {
             // Save credentials for certificate generation
             saveCredentials(credentials.username, credentials.password);
+            if (ssoUrl) {
+              // CANFAR only: the access service sets CADC_SSO on each 303 hop
+              // and lands back on this page. Must be a browser navigation.
+              setIsRedirectingToSso(true);
+              window.location.assign(ssoUrl);
+              return;
+            }
             handleCloseLogin();
           },
         },
@@ -290,7 +298,7 @@ export function AppBarWithAuth({
           open={loginModal.open}
           onClose={handleCloseLogin}
           onSubmit={handleLogin}
-          isLoading={isLoggingIn}
+          isLoading={isLoggingIn || isRedirectingToSso}
           errorMessage={loginError?.message}
         />
       )}

@@ -45,11 +45,13 @@ securityContext: {}
 app:
   # -- URL path prefix; must match `NEXT_PUBLIC_BASE_PATH` in the image. When non-empty, sets env `NEXT_PUBLIC_BASE_PATH`. HTTP probes hit this path (or /science-portal when empty).
   basePath: ""
-  # -- Server-side API URLs (`SERVICE_STORAGE_API`, `LOGIN_API`, `SKAHA_API`, `SRC_*`, `API_TIMEOUT`). Empty keys are omitted.
+  # -- Server-side API URLs (`SERVICE_STORAGE_API`, `LOGIN_API`, `SKAHA_API`, `ACCESS_API`, `SRC_*`, `API_TIMEOUT`). Empty keys are omitted.
   api:
     storage: ""
     login: ""
     skaha: ""
+    # -- CANFAR access service (`ACCESS_API`) used for the `/access/sso` cookie hand-off. Default in code: https://www.canfar.net/access
+    access: ""
     srcSkaha: ""
     srcCavern: ""
     timeoutMs: ""
