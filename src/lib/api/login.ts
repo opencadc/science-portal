@@ -107,6 +107,28 @@ export async function logout(): Promise<void> {
 }
 
 /**
+ * Get the CANFAR access-service URL that sets `CADC_SSO` and then lands on `targetURL`.
+ *
+ * The caller must navigate a browser window to the returned URL (not fetch it):
+ * the cookie is only stored when the browser follows the 303 hops itself.
+ */
+export async function getSsoHandoffUrl(targetURL: string): Promise<string> {
+  const response = await fetch(`${authApiRoot()}/sso-url`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+    credentials: 'include',
+    body: JSON.stringify({ targetURL }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Failed to start single sign-on: ${response.status}`);
+  }
+
+  const data: { url: string } = await response.json();
+  return data.url;
+}
+
+/**
  * Get current authentication status
  *
  * Sends Authorization header with Bearer token.

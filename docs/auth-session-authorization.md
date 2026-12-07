@@ -249,7 +249,10 @@ LoginModal
   → BFF form-posts LOGIN_API/login
   → body = base64 token; Set-Cookie: CADC_SSO (Domain=.canfar.net)
   → copyCookies() + JSON { user, token }
-  → saveToken(localStorage) + saveCredentials(sessionStorage) for certs
+  → saveToken(localStorage)
+  → POST /api/auth/sso-url { targetURL: current page }   (failure → skip, login still succeeds)
+  → saveCredentials(sessionStorage) for certs
+  → ssoUrl? window.location.assign(ssoUrl) → /access/sso 303 hops set CADC_SSO → back on the page (reload)
   → invalidate authKeys.status()
   → GET /api/auth/status → LOGIN_API/whoami (Cookie + Bearer)
   → widgets enable
@@ -308,6 +311,25 @@ SKA IAM **rotates** refresh tokens. Two parallel refreshes with the same token �
 | OIDC | `clearAuth()` + `signOut({ callbackUrl: basePath })` |
 | Either | `useLogoutReset`: Zustand reset, drop non-auth queries, full page reload |
 
+### F. `CADC_SSO` hand-off via `/access/sso` (CANFAR only)
+
+`/ac/login` returns a token but never sets `CADC_SSO`. The portal runs the access-service hand-off in two places, both CANFAR mode only:
+
+1. **After login** (`useLogin` CANFAR branch → `AppBarWithAuth`): `targetURL` is the current portal page; the tab navigates through the hops and reloads on the portal with cookies set for every host in `SSO_SERVERS`. If the POST fails, login completes without the hand-off.
+2. **"Open in Skaha"** on the events/logs modals and `/sessions/{id}/events|logs` pages: fallback for logins that predate the hand-off or cookies that expired (JS cannot see the `HttpOnly` cookie). Flow:
+
+```
+click → window.open('') (sync, beats popup blockers)
+  → POST /api/auth/sso-url { targetURL: <skaha session URL> } + Bearer (localStorage)
+  → BFF checks targetURL is under SKAHA_API /v1/session/ (or, for login, on the request's Origin)
+  → BFF POST ACCESS_API/sso  cookieValue=<token>&targetURL=<skaha URL>   (redirect: manual)
+  → 200 body = relative /access/sso?cookieValue=…&referer=…&sites=…
+  → { url } → new tab navigates to it
+  → each 303 hop sets CADC_SSO (Domain = host minus first label) → final Location = Skaha URL
+```
+
+The 303 chain must be a browser navigation; a server-side fetch would keep the cookies. A 401 on any `GET /access/sso` hop means the token failed that host's signature check (expired). The token appears in the new tab's history as `cookieValue` — inherent to the access-service contract. OIDC mode hides "Open in Skaha" (SKA IAM tokens cannot become `CADC_SSO`); the copy tooltip explains a Bearer header is needed.
+
 ---
 
 ## Route and auth matrix
@@ -322,6 +344,7 @@ SKA IAM **rotates** refresh tokens. Two parallel refreshes with the same token �
 | `/api/auth/session` | GET, POST | OIDC: handlers. CANFAR GET: FC | CANFAR: `LOGIN_API/whoami` | CANFAR non-OK → **200 `null`** |
 | `/api/auth/status` | GET | OIDC: `auth()`. CANFAR: FAH | CANFAR: `LOGIN_API/whoami` | CANFAR 401/403 → **200 `{authenticated:false}`** |
 | `/api/auth/login` | POST | FC | `LOGIN_API/login` | Pass-through |
+| `/api/auth/sso-url` | POST | Bearer (CANFAR only; 404 in OIDC) | `ACCESS_API/sso` | Pass-through |
 | `/api/auth/user/[username]` | GET | **FC only** | `LOGIN_API/users/{username}` | Pass-through |
 | `/api/auth/permissions` | GET | **FC only** | `LOGIN_API/permissions/…` | 403/404 → **200 `{granted:false}`**; 401 pass-through |
 | `/api/auth/register` | POST | none | `REGISTRATION_URL` | Pass-through |
@@ -675,3 +698,4 @@ Existing tests cover Zustand auth **modals**, session quota math, VOSpace XML, i
 | Date | Change |
 |------|--------|
 | 2026-09-04 | Initial review from codebase (login-success vs later 401/403) |
+| 2026-12-07 | Workflow F: `/access/sso` hand-off after CANFAR login and for opening Skaha events/logs directly (CADC-16309) |
