@@ -23,6 +23,7 @@ import {
   getAuthStatus as canfarGetAuthStatus,
   getUserDetails,
   checkPermission,
+  getSsoHandoffUrl,
   type User,
   type LoginCredentials,
   type AuthStatus,
@@ -130,24 +131,43 @@ export function usePermission(
  * Login mutation
  * Automatically uses the correct auth method based on environment
  */
-export function useLogin(options?: UseMutationOptions<User, Error, LoginCredentials>) {
+export interface LoginResult {
+  user: User;
+  /**
+   * CANFAR mode only: access-service URL that sets `CADC_SSO` and lands back on
+   * the current page. The caller navigates to it after its own success handling.
+   * `null` in OIDC mode or when the hand-off could not be prepared.
+   */
+  ssoUrl: string | null;
+}
+
+export function useLogin(options?: UseMutationOptions<LoginResult, Error, LoginCredentials>) {
   const queryClient = useQueryClient();
   const { useCanfar: isCanfar } = usePublicRuntimeConfig();
   const callbackBase = useAuthBasePath();
 
   return useMutation({
-    mutationFn: async (credentials: LoginCredentials) => {
+    mutationFn: async (credentials: LoginCredentials): Promise<LoginResult> => {
       if (isCanfar) {
         // CANFAR auth
-        return canfarLogin(credentials);
+        const user = await canfarLogin(credentials);
+        let ssoUrl: string | null = null;
+        try {
+          ssoUrl = await getSsoHandoffUrl(window.location.href);
+        } catch (error) {
+          // Login already succeeded with the Bearer token; SSO is a bonus.
+          console.warn('CADC_SSO hand-off skipped:', error);
+        }
+        return { user, ssoUrl };
       } else {
         // OIDC auth - redirect to NextAuth signin
         // Note: OIDC doesn't use username/password, but we'll trigger the flow
         await nextAuthSignIn('oidc', { callbackUrl: callbackBase });
         // Return a placeholder user as the actual auth happens via redirect
         return {
-          username: credentials.username,
-        } as User;
+          user: { username: credentials.username } as User,
+          ssoUrl: null,
+        };
       }
     },
     onSuccess: () => {

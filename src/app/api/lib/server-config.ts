@@ -7,6 +7,7 @@
 
 import { isOIDCAuth } from '@/lib/config/auth-config';
 import { getProcessEnv } from '@/lib/config/safe-process-env';
+import { getSkahaBaseUrl } from '@/lib/config/skaha-config';
 
 /**
  * Use `getProcessEnv` so keys are not build-inlined as `process.env.FOO` and
@@ -18,26 +19,6 @@ import { getProcessEnv } from '@/lib/config/safe-process-env';
  */
 function isOIDCMode(): boolean {
   return isOIDCAuth();
-}
-
-/**
- * Get Skaha API base URL based on auth mode
- * - OIDC mode: Uses NEXT_PUBLIC_SRC_SKAHA_API (src.canfar.net/skaha - accepts SKA IAM tokens)
- * - CANFAR mode: Uses SKAHA_API (ws-uv.canfar.net/skaha - accepts CANFAR auth)
- */
-function getSkahaBaseUrl(): string {
-  if (isOIDCMode()) {
-    // OIDC mode: Use SRC Skaha API that accepts SKA IAM tokens
-    const srcSkahaApi =
-      getProcessEnv('NEXT_PUBLIC_SRC_SKAHA_API') ||
-      getProcessEnv('SRC_SKAHA_API') ||
-      'https://src.canfar.net/skaha';
-    return srcSkahaApi;
-  } else {
-    // CANFAR mode: Use standard CANFAR Skaha API
-    const canfarSkahaApi = getProcessEnv('SKAHA_API') || getProcessEnv('NEXT_PUBLIC_SKAHA_API');
-    return canfarSkahaApi || '';
-  }
 }
 
 /**
@@ -84,6 +65,8 @@ export type ServerApiConfig = {
     };
   };
   skaha: { baseUrl: string; timeout: number };
+  /** CANFAR access service; `POST {baseUrl}/sso` turns a token into a `CADC_SSO` hand-off URL. */
+  access: { baseUrl: string; timeout: number };
 };
 
 /**
@@ -144,6 +127,12 @@ export const serverApiConfig: ServerApiConfig = {
   get skaha() {
     return {
       baseUrl: getSkahaBaseUrl(),
+      timeout: apiTimeout(),
+    };
+  },
+  get access() {
+    return {
+      baseUrl: getProcessEnv('ACCESS_API') || 'https://www.canfar.net/access',
       timeout: apiTimeout(),
     };
   },
