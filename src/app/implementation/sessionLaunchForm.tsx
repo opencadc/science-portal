@@ -163,13 +163,7 @@ function LaunchField({
   );
 }
 
-function LaunchSection({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
+function LaunchSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <Box
       sx={{
@@ -197,13 +191,7 @@ function LaunchSection({
   );
 }
 
-function LaunchRow({
-  columns,
-  children,
-}: {
-  columns: 2 | 3;
-  children: React.ReactNode;
-}) {
+function LaunchRow({ columns, children }: { columns: 2 | 3; children: React.ReactNode }) {
   return (
     <Box
       sx={{
@@ -341,8 +329,12 @@ function ResourceModeFields({
       </FormControl>
       <Typography
         variant="caption"
-        color="text.secondary"
-        sx={{ display: 'block', mt: -0.5, lineHeight: 1.5 }}
+        sx={{
+          color: 'text.secondary',
+          display: 'block',
+          mt: -0.5,
+          lineHeight: 1.5,
+        }}
       >
         {!fixedAllowed
           ? 'This kind always uses flexible resources.'
@@ -479,9 +471,7 @@ export const SessionLaunchFormImpl = React.forwardRef<HTMLDivElement, SessionLau
 
     // Initialize tab from URL parameter (`?tab=standard` | `?tab=advanced`)
     const [tabValue, setTabValue] = useState(() => tabIndexFromSource(urlParams.tab));
-    const activeTab: LaunchTabIndex = isLaunchTabIndex(tabValue)
-      ? tabValue
-      : LAUNCH_TAB.STANDARD;
+    const activeTab: LaunchTabIndex = isLaunchTabIndex(tabValue) ? tabValue : LAUNCH_TAB.STANDARD;
     const isAdvancedTab = activeTab === LAUNCH_TAB.ADVANCED;
 
     // Initialize resource type based on presence of cores/memory/gpus in URL
@@ -676,7 +666,10 @@ export const SessionLaunchFormImpl = React.forwardRef<HTMLDivElement, SessionLau
     // Count only interactive sessions — headless are batch jobs with their own quota.
     // Used for the auto-naming counter (notebook1, notebook2…).
     const activeSessionsCount = useMemo(
-      () => activeSessions.filter((s) => s.sessionType !== 'headless' && s.sessionType !== 'desktop-app').length,
+      () =>
+        activeSessions.filter(
+          (s) => s.sessionType !== 'headless' && s.sessionType !== 'desktop-app',
+        ).length,
       [activeSessions],
     );
 
@@ -769,8 +762,7 @@ export const SessionLaunchFormImpl = React.forwardRef<HTMLDivElement, SessionLau
       if (standardForm.containerImage && currentValid) {
         return;
       }
-      const desired =
-        DEFAULT_IMAGE_NAMES[standardForm.type as keyof typeof DEFAULT_IMAGE_NAMES];
+      const desired = DEFAULT_IMAGE_NAMES[standardForm.type as keyof typeof DEFAULT_IMAGE_NAMES];
       const desiredBase = desired?.split(':')[0];
       const exactMatch = desired ? images.find((img) => img.name === desired) : undefined;
       const baseMatch =
@@ -1244,10 +1236,7 @@ export const SessionLaunchFormImpl = React.forwardRef<HTMLDivElement, SessionLau
               <Stack spacing={3}>
                 <LaunchSection title="Session">
                   <LaunchRow columns={2}>
-                    <LaunchField
-                      label="Kind"
-                      help="Select the type of session to launch"
-                    >
+                    <LaunchField label="Kind" help="Select the type of session to launch">
                       <Select
                         id="session-type"
                         value={formData.type}
@@ -1277,7 +1266,7 @@ export const SessionLaunchFormImpl = React.forwardRef<HTMLDivElement, SessionLau
                         value={formData.sessionName}
                         onChange={handleFieldChange('sessionName')}
                         disabled={isLoading}
-                        inputProps={{ maxLength: 15 }}
+                        slotProps={{ htmlInput: { maxLength: 15 } }}
                         placeholder="Enter session name"
                         fullWidth
                         size="sm"
@@ -1322,10 +1311,7 @@ export const SessionLaunchFormImpl = React.forwardRef<HTMLDivElement, SessionLau
                       )}
                     </LaunchField>
 
-                    <LaunchField
-                      label="Project"
-                      help="Select your project allocation"
-                    >
+                    <LaunchField label="Project" help="Select your project allocation">
                       <Select
                         id="session-project"
                         value={formData.project}
@@ -1353,10 +1339,7 @@ export const SessionLaunchFormImpl = React.forwardRef<HTMLDivElement, SessionLau
                       </Select>
                     </LaunchField>
 
-                    <LaunchField
-                      label="Image"
-                      help="Select the container image for your session"
-                    >
+                    <LaunchField label="Image" help="Select the container image for your session">
                       <Select
                         id="session-image"
                         value={formData.containerImage}
@@ -1397,10 +1380,7 @@ export const SessionLaunchFormImpl = React.forwardRef<HTMLDivElement, SessionLau
               <Stack spacing={3}>
                 <LaunchSection title="Session">
                   <LaunchRow columns={2}>
-                    <LaunchField
-                      label="Kind"
-                      help="Select the type of session to launch"
-                    >
+                    <LaunchField label="Kind" help="Select the type of session to launch">
                       <Select
                         id="advanced-session-type"
                         value={formData.type}
@@ -1432,7 +1412,7 @@ export const SessionLaunchFormImpl = React.forwardRef<HTMLDivElement, SessionLau
                         disabled={isLoading}
                         fullWidth
                         size="sm"
-                        inputProps={{ maxLength: 15 }}
+                        slotProps={{ htmlInput: { maxLength: 15 } }}
                         placeholder="Enter session name"
                       />
                     </LaunchField>
@@ -1488,7 +1468,7 @@ export const SessionLaunchFormImpl = React.forwardRef<HTMLDivElement, SessionLau
                         size="sm"
                         placeholder="your-project"
                         error={Boolean(advancedError) && !(formData.project ?? '').trim()}
-                        InputProps={{ sx: hintFieldSx }}
+                        slotProps={{ input: { sx: hintFieldSx } }}
                       />
                     </LaunchField>
 
@@ -1505,16 +1485,13 @@ export const SessionLaunchFormImpl = React.forwardRef<HTMLDivElement, SessionLau
                         size="sm"
                         placeholder="container-name:latest"
                         error={Boolean(advancedError) && !(formData.image ?? '').trim()}
-                        InputProps={{ sx: hintFieldSx }}
+                        slotProps={{ input: { sx: hintFieldSx } }}
                       />
                     </LaunchField>
                   </LaunchRow>
 
                   <LaunchRow columns={2}>
-                    <LaunchField
-                      label="Username"
-                      help="Username for private repository access"
-                    >
+                    <LaunchField label="Username" help="Username for private repository access">
                       <TextField
                         id="repository-username"
                         value={formData.repositoryAuthUsername}
@@ -1524,14 +1501,11 @@ export const SessionLaunchFormImpl = React.forwardRef<HTMLDivElement, SessionLau
                         size="sm"
                         placeholder="johnsmith"
                         autoComplete="username"
-                        InputProps={{ sx: hintFieldSx }}
+                        slotProps={{ input: { sx: hintFieldSx } }}
                       />
                     </LaunchField>
 
-                    <LaunchField
-                      label="Secret"
-                      help="Password or token for private repository"
-                    >
+                    <LaunchField label="Secret" help="Password or token for private repository">
                       <TextField
                         id="repository-secret"
                         type={secretVisible ? 'text' : 'password'}
@@ -1542,27 +1516,29 @@ export const SessionLaunchFormImpl = React.forwardRef<HTMLDivElement, SessionLau
                         size="sm"
                         placeholder="xxxxxxxxx"
                         autoComplete="current-password"
-                        InputProps={{
-                          sx: hintFieldSx,
-                          endAdornment: formData.repositoryAuthSecret ? (
-                            <InputAdornment position="end">
-                              <IconButton
-                                type="button"
-                                size="small"
-                                edge="end"
-                                aria-label={secretVisible ? 'Hide secret' : 'Show secret'}
-                                aria-pressed={secretVisible}
-                                onClick={() => setSecretVisible((visible) => !visible)}
-                                disabled={isLoading}
-                              >
-                                {secretVisible ? (
-                                  <VisibilityOff fontSize="small" />
-                                ) : (
-                                  <Visibility fontSize="small" />
-                                )}
-                              </IconButton>
-                            </InputAdornment>
-                          ) : undefined,
+                        slotProps={{
+                          input: {
+                            sx: hintFieldSx,
+                            endAdornment: formData.repositoryAuthSecret ? (
+                              <InputAdornment position="end">
+                                <IconButton
+                                  type="button"
+                                  size="small"
+                                  edge="end"
+                                  aria-label={secretVisible ? 'Hide secret' : 'Show secret'}
+                                  aria-pressed={secretVisible}
+                                  onClick={() => setSecretVisible((visible) => !visible)}
+                                  disabled={isLoading}
+                                >
+                                  {secretVisible ? (
+                                    <VisibilityOff fontSize="small" />
+                                  ) : (
+                                    <Visibility fontSize="small" />
+                                  )}
+                                </IconButton>
+                              </InputAdornment>
+                            ) : undefined,
+                          },
                         }}
                       />
                     </LaunchField>
@@ -1578,7 +1554,11 @@ export const SessionLaunchFormImpl = React.forwardRef<HTMLDivElement, SessionLau
                 </Alert>
               )}
 
-              {actionRow(renderLaunchButton(!(formData.project ?? '').trim() || !(formData.image ?? '').trim()))}
+              {actionRow(
+                renderLaunchButton(
+                  !(formData.project ?? '').trim() || !(formData.image ?? '').trim(),
+                ),
+              )}
             </TabPanel>
           </form>
         )}

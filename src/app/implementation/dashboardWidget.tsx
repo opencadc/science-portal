@@ -14,7 +14,7 @@ import {
 } from '@mui/material';
 import {
   Refresh as RefreshIcon,
-  HelpOutline as HelpOutlineIcon,
+  HelpOutlineOutlined as HelpOutlineIcon,
   OpenInNew as OpenInNewIcon,
 } from '@mui/icons-material';
 import { useTheme } from '@mui/material/styles';

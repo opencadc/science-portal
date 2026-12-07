@@ -116,7 +116,7 @@ export interface BarChartHorizontalProps {
    * Width of the chart (can be number for pixels or string for percentage)
    * @default '100%'
    */
-  width?: number | string;
+  width?: number | `${number}%`;
   /**
    * Maximum width of the chart container
    * @default '650px'

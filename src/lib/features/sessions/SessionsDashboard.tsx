@@ -278,8 +278,13 @@ export function SessionsDashboard() {
             </Typography>
             <Typography
               variant="body1"
-              color="text.secondary"
-              sx={{ mb: 4, lineHeight: 1.6, maxWidth: 420, mx: 'auto' }}
+              sx={{
+                color: 'text.secondary',
+                mb: 4,
+                lineHeight: 1.6,
+                maxWidth: 420,
+                mx: 'auto',
+              }}
             >
               View your sessions, check storage, and launch notebooks, CARTA, and desktops on
               CANFAR.
@@ -302,9 +307,7 @@ export function SessionsDashboard() {
                   sessions={activeSessions}
                   operatingSessionIds={operatingSessionIds}
                   isLoading={isLoadingSessions}
-                  isFetching={
-                    isAuthenticated && (isFetchingSessions || isFetchingStorageSummary)
-                  }
+                  isFetching={isAuthenticated && (isFetchingSessions || isFetchingStorageSummary)}
                   errorMessage={sessionsErrorMessage}
                   onRefresh={handleSessionsRefresh}
                   headerActions={
@@ -358,7 +361,9 @@ export function SessionsDashboard() {
                   <PlatformLoad
                     data={platformLoad}
                     isLoading={authLoading || (isAuthenticated && isLoadingPlatformLoadQuery)}
-                    isFetching={isAuthenticated && isFetchingPlatformLoad && !isLoadingPlatformLoadQuery}
+                    isFetching={
+                      isAuthenticated && isFetchingPlatformLoad && !isLoadingPlatformLoadQuery
+                    }
                     error={queryErrorMessage(platformLoadError)}
                     onRefresh={handlePlatformLoadRefresh}
                   />

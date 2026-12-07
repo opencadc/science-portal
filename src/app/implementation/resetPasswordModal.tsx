@@ -165,7 +165,13 @@ export const ResetPasswordModalImpl = React.forwardRef<HTMLDivElement, ResetPass
         {...dialogProps}
       >
         <DialogTitle id="reset-password-dialog-title">
-          <Box display="flex" alignItems="center" justifyContent="space-between">
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
+          >
             Reset Password
             <IconButton
               aria-label="Close reset password dialog"
@@ -199,7 +205,12 @@ export const ResetPasswordModalImpl = React.forwardRef<HTMLDivElement, ResetPass
             )}
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <Typography variant="body2" color="text.secondary">
+              <Typography
+                variant="body2"
+                sx={{
+                  color: 'text.secondary',
+                }}
+              >
                 Enter your email address and we will send you instructions to reset your password.
               </Typography>
 
@@ -219,8 +230,10 @@ export const ResetPasswordModalImpl = React.forwardRef<HTMLDivElement, ResetPass
                 aria-required="true"
                 aria-invalid={!!emailError}
                 aria-describedby={emailError ? 'reset-password-email-error' : undefined}
-                FormHelperTextProps={{
-                  id: emailError ? 'reset-password-email-error' : undefined,
+                slotProps={{
+                  formHelperText: {
+                    id: emailError ? 'reset-password-email-error' : undefined,
+                  },
                 }}
               />
             </Box>

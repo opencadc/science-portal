@@ -366,8 +366,20 @@ export const SessionCardImpl = React.forwardRef<HTMLDivElement, SessionCardProps
               doesn't shift when skeletons swap to real cards. */}
           <CardContent sx={{ px: 2, pb: 2, pt: 4.5, height: '100%', '&:last-child': { pb: 2 } }}>
             <Stack spacing={1.25}>
-              <Box display="flex" alignItems="center" justifyContent="space-between">
-                <Box display="flex" alignItems="center" gap={1}>
+              <Box
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                }}
+              >
+                <Box
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 1,
+                  }}
+                >
                   <Skeleton variant="circular" width={22} height={22} />
                   <Skeleton variant="text" width={140} height={22} />
                 </Box>
@@ -377,7 +389,13 @@ export const SessionCardImpl = React.forwardRef<HTMLDivElement, SessionCardProps
               <Skeleton variant="text" width="100%" height={18} />
               <Skeleton variant="text" width="90%" height={18} />
               <Skeleton variant="text" width="75%" height={18} />
-              <Box display="flex" gap={0.5} mt={0.5}>
+              <Box
+                sx={{
+                  display: 'flex',
+                  gap: 0.5,
+                  mt: 0.5,
+                }}
+              >
                 {[1, 2, 3, 4].map((i) => (
                   <Skeleton key={i} variant="circular" width={32} height={32} />
                 ))}
@@ -396,238 +414,264 @@ export const SessionCardImpl = React.forwardRef<HTMLDivElement, SessionCardProps
     const showResourceMode = hasResourceModeBadge(isFixedResources);
 
     return (
-        <MuiCard
-          ref={ref}
-          {...cardProps}
-          onClick={handleCardClick}
-          onKeyDown={isConnectable ? handleCardKeyDown : undefined}
-          role={isConnectable ? 'link' : undefined}
-          tabIndex={isConnectable ? 0 : undefined}
-          aria-label={isConnectable ? `Open session ${sessionName}` : undefined}
-          elevation={0}
-          raised={false}
-          variant="outlined"
-          sx={[
-            {
-              cursor: isConnectable ? 'pointer' : 'default',
-              border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)'}`,
-              position: 'relative',
-              display: 'flex',
-              flexDirection: 'column',
-              overflow: 'hidden',
-              height: '100%',
-              transition: theme.transitions.create(
-                ['transform', 'border-color', 'box-shadow'],
-                { duration: theme.transitions.duration.shorter },
-              ),
-              ...(isConnectable && {
-                '&:hover': {
-                  borderColor: theme.palette.primary.main,
-                  boxShadow:
-                    theme.palette.mode === 'dark'
-                      ? '0 8px 24px rgba(0,0,0,0.35)'
-                      : '0 8px 24px rgba(0,0,0,0.08)',
-                },
-                '&:active': {
-                  transform: 'scale(0.985)',
-                },
-                '@media (prefers-reduced-motion: reduce)': {
-                  '&:active': { transform: 'none' },
-                },
-              }),
-            },
-            ...(Array.isArray(sx) ? sx : sx ? [sx] : []),
-          ]}
+      <MuiCard
+        ref={ref}
+        {...cardProps}
+        onClick={handleCardClick}
+        onKeyDown={isConnectable ? handleCardKeyDown : undefined}
+        role={isConnectable ? 'link' : undefined}
+        tabIndex={isConnectable ? 0 : undefined}
+        aria-label={isConnectable ? `Open session ${sessionName}` : undefined}
+        elevation={0}
+        raised={false}
+        variant="outlined"
+        sx={[
+          {
+            cursor: isConnectable ? 'pointer' : 'default',
+            border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)'}`,
+            position: 'relative',
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+            height: '100%',
+            transition: theme.transitions.create(['transform', 'border-color', 'box-shadow'], {
+              duration: theme.transitions.duration.shorter,
+            }),
+            ...(isConnectable && {
+              '&:hover': {
+                borderColor: theme.palette.primary.main,
+                boxShadow:
+                  theme.palette.mode === 'dark'
+                    ? '0 8px 24px rgba(0,0,0,0.35)'
+                    : '0 8px 24px rgba(0,0,0,0.08)',
+              },
+              '&:active': {
+                transform: 'scale(0.985)',
+              },
+              '@media (prefers-reduced-motion: reduce)': {
+                '&:active': { transform: 'none' },
+              },
+            }),
+          },
+          ...(Array.isArray(sx) ? sx : sx ? [sx] : []),
+        ]}
+      >
+        <CardContent
+          sx={{
+            position: 'relative',
+            flex: 1,
+            display: 'flex',
+            flexDirection: 'column',
+            px: 2,
+            pb: 1.5,
+            // Constant top padding reserves the corner-badge row even before
+            // isFixedResources is known (e.g. a freshly launched session),
+            // so the content doesn't jump down when the chip appears.
+            pt: 4.5,
+            '&:last-child': { pb: 1.5 },
+          }}
         >
-          <CardContent
+          {showResourceMode && <ResourceModeChip isFixedResources={isFixedResources} />}
+
+          {/* Pending / renew: dim content only so footer actions (e.g. delete) stay usable. */}
+          {showContentBusyOverlay && <BusyOverlay />}
+
+          <Box
             sx={{
-              position: 'relative',
-              flex: 1,
               display: 'flex',
-              flexDirection: 'column',
-              px: 2,
-              pb: 1.5,
-              // Constant top padding reserves the corner-badge row even before
-              // isFixedResources is known (e.g. a freshly launched session),
-              // so the content doesn't jump down when the chip appears.
-              pt: 4.5,
-              '&:last-child': { pb: 1.5 },
+              alignItems: 'center',
+              gap: 1,
+              mb: 1,
+              minWidth: 0,
             }}
           >
-            {showResourceMode && <ResourceModeChip isFixedResources={isFixedResources} />}
-
-            {/* Pending / renew: dim content only so footer actions (e.g. delete) stay usable. */}
-            {showContentBusyOverlay && <BusyOverlay />}
-
-            <Box display="flex" alignItems="center" gap={1} mb={1} minWidth={0}>
-              <Box sx={{ color: theme.palette.primary.main, display: 'flex', flexShrink: 0 }}>
-                {getSessionIcon(basePath, sessionType)}
-              </Box>
-              <Typography
-                variant="subtitle1"
-                component="div"
-                sx={{
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                  minWidth: 0,
-                  flex: 1,
-                  fontWeight: theme.typography.fontWeightBold,
-                  lineHeight: 1.2,
-                }}
-              >
-                {sessionName}
-              </Typography>
-              <Chip
-                label={getStatusLabel(displayStatus)}
-                color={getStatusColor(displayStatus)}
-                size="small"
-                sx={{ height: 22, fontSize: '0.7rem', fontWeight: 600, flexShrink: 0 }}
-              />
+            <Box sx={{ color: theme.palette.primary.main, display: 'flex', flexShrink: 0 }}>
+              {getSessionIcon(basePath, sessionType)}
             </Box>
-
-            <Stack spacing={0.75} sx={{ minWidth: 0, flex: 1 }}>
-              <Typography variant="body2" color="text.secondary" noWrap title={containerRef}>
-                <Box component="span" sx={detailLabelSx}>
-                  Container:{' '}
-                </Box>
-                <Box component="span" sx={{ ...resourceMonoSx, color: 'text.primary' }}>
-                  {containerRef}
-                </Box>
-              </Typography>
-              <Box
-                sx={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  columnGap: 1.5,
-                  rowGap: 0.25,
-                }}
-              >
-                {[
-                  { label: 'Memory', value: memoryDisplay },
-                  { label: 'CPU', value: cpuDisplay },
-                  ...(showGpu ? [{ label: 'GPU', value: gpuAllocated }] : []),
-                ].map((metric) => (
-                  <Typography
-                    key={metric.label}
-                    variant="body2"
-                    color="text.secondary"
-                    sx={{ whiteSpace: 'nowrap' }}
-                  >
-                    <Box component="span" sx={detailLabelSx}>
-                      {metric.label}:{' '}
-                    </Box>
-                    <Box component="span" sx={resourceMonoSx}>
-                      {metric.value}
-                    </Box>
-                  </Typography>
-                ))}
-              </Box>
-              <Box
-                sx={{
-                  display: 'flex',
-                  alignItems: 'baseline',
-                  justifyContent: 'space-between',
-                  gap: 1,
-                  minWidth: 0,
-                }}
-              >
-                <Tooltip title={formatSessionDateLocal(startedTime) || 'Unknown'}>
-                  <Typography variant="body2" color="text.secondary" noWrap sx={{ minWidth: 0 }}>
-                    {formatStartedRelative(startedTime, nowMs)}
-                  </Typography>
-                </Tooltip>
-                <Tooltip title={formatSessionDateLocal(expiresTime) || 'Unknown'}>
-                  <Typography
-                    variant="body2"
-                    color="text.secondary"
-                    noWrap
-                    sx={{ flexShrink: 0, textAlign: 'right' }}
-                  >
-                    {formatExpiresRelative(expiresTime, nowMs)}
-                  </Typography>
-                </Tooltip>
-              </Box>
-            </Stack>
-          </CardContent>
-
-          <CardActions
-            disableSpacing
-            sx={{
-              position: 'relative',
-              borderTop: 'none',
-              boxShadow: `inset 0 1px 0 ${theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'}`,
-              justifyContent: 'flex-end',
-              gap: 0.25,
-              px: 1.5,
-              py: 0.5,
-            }}
-          >
-            <Tooltip
-              title={
-                !sessionIdAssigned
-                  ? awaitingIdTooltip
-                  : status === 'Pending'
-                    ? 'Cannot extend a pending session'
-                    : 'Extend time'
-              }
+            <Typography
+              variant="subtitle1"
+              component="div"
+              sx={{
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+                minWidth: 0,
+                flex: 1,
+                fontWeight: theme.typography.fontWeightBold,
+                lineHeight: 1.2,
+              }}
             >
-              <span>
-                <IconButton
-                  size="small"
-                  onClick={handleExtendClick}
-                  aria-label="Extend time"
-                  disabled={actionsDisabled || status === 'Pending'}
-                  sx={actionButtonSx(theme)}
-                >
-                  <ExtendIcon fontSize="small" />
-                </IconButton>
-              </span>
-            </Tooltip>
-            <Tooltip title={!sessionIdAssigned ? awaitingIdTooltip : 'View session logs'}>
-              <span>
-                <IconButton
-                  size="small"
-                  onClick={handleShowLogs}
-                  aria-label="View logs"
-                  disabled={actionsDisabled}
-                  sx={actionButtonSx(theme)}
-                >
-                  <LogsIcon fontSize="small" />
-                </IconButton>
-              </span>
-            </Tooltip>
-            <Tooltip title={!sessionIdAssigned ? awaitingIdTooltip : 'View launch info'}>
-              <span>
-                <IconButton
-                  size="small"
-                  onClick={handleShowEvents}
-                  aria-label="View events"
-                  disabled={actionsDisabled}
-                  sx={actionButtonSx(theme)}
-                >
-                  <FlagIcon fontSize="small" />
-                </IconButton>
-              </span>
-            </Tooltip>
-            <Tooltip title={!sessionIdAssigned ? awaitingIdTooltip : 'Delete session'}>
-              <span>
-                <IconButton
-                  size="small"
-                  onClick={handleDeleteClick}
-                  aria-label="Delete session"
-                  disabled={actionsDisabled}
-                  sx={actionButtonSx(theme)}
-                >
-                  <DeleteIcon fontSize="small" />
-                </IconButton>
-              </span>
-            </Tooltip>
-          </CardActions>
+              {sessionName}
+            </Typography>
+            <Chip
+              label={getStatusLabel(displayStatus)}
+              color={getStatusColor(displayStatus)}
+              size="small"
+              sx={{ height: 22, fontSize: '0.7rem', fontWeight: 600, flexShrink: 0 }}
+            />
+          </Box>
 
-          {/* Terminating: cover the whole card (content + actions) with one spinner. */}
-          {isTerminating && <BusyOverlay />}
-        </MuiCard>
+          <Stack spacing={0.75} sx={{ minWidth: 0, flex: 1 }}>
+            <Typography
+              variant="body2"
+              noWrap
+              title={containerRef}
+              sx={{
+                color: 'text.secondary',
+              }}
+            >
+              <Box component="span" sx={detailLabelSx}>
+                Container:{' '}
+              </Box>
+              <Box component="span" sx={{ ...resourceMonoSx, color: 'text.primary' }}>
+                {containerRef}
+              </Box>
+            </Typography>
+            <Box
+              sx={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                columnGap: 1.5,
+                rowGap: 0.25,
+              }}
+            >
+              {[
+                { label: 'Memory', value: memoryDisplay },
+                { label: 'CPU', value: cpuDisplay },
+                ...(showGpu ? [{ label: 'GPU', value: gpuAllocated }] : []),
+              ].map((metric) => (
+                <Typography
+                  key={metric.label}
+                  variant="body2"
+                  sx={{
+                    color: 'text.secondary',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  <Box component="span" sx={detailLabelSx}>
+                    {metric.label}:{' '}
+                  </Box>
+                  <Box component="span" sx={resourceMonoSx}>
+                    {metric.value}
+                  </Box>
+                </Typography>
+              ))}
+            </Box>
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'baseline',
+                justifyContent: 'space-between',
+                gap: 1,
+                minWidth: 0,
+              }}
+            >
+              <Tooltip title={formatSessionDateLocal(startedTime) || 'Unknown'}>
+                <Typography
+                  variant="body2"
+                  noWrap
+                  sx={{
+                    color: 'text.secondary',
+                    minWidth: 0,
+                  }}
+                >
+                  {formatStartedRelative(startedTime, nowMs)}
+                </Typography>
+              </Tooltip>
+              <Tooltip title={formatSessionDateLocal(expiresTime) || 'Unknown'}>
+                <Typography
+                  variant="body2"
+                  noWrap
+                  sx={{
+                    color: 'text.secondary',
+                    flexShrink: 0,
+                    textAlign: 'right',
+                  }}
+                >
+                  {formatExpiresRelative(expiresTime, nowMs)}
+                </Typography>
+              </Tooltip>
+            </Box>
+          </Stack>
+        </CardContent>
+
+        <CardActions
+          disableSpacing
+          sx={{
+            position: 'relative',
+            borderTop: 'none',
+            boxShadow: `inset 0 1px 0 ${theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'}`,
+            justifyContent: 'flex-end',
+            gap: 0.25,
+            px: 1.5,
+            py: 0.5,
+          }}
+        >
+          <Tooltip
+            title={
+              !sessionIdAssigned
+                ? awaitingIdTooltip
+                : status === 'Pending'
+                  ? 'Cannot extend a pending session'
+                  : 'Extend time'
+            }
+          >
+            <span>
+              <IconButton
+                size="small"
+                onClick={handleExtendClick}
+                aria-label="Extend time"
+                disabled={actionsDisabled || status === 'Pending'}
+                sx={actionButtonSx(theme)}
+              >
+                <ExtendIcon fontSize="small" />
+              </IconButton>
+            </span>
+          </Tooltip>
+          <Tooltip title={!sessionIdAssigned ? awaitingIdTooltip : 'View session logs'}>
+            <span>
+              <IconButton
+                size="small"
+                onClick={handleShowLogs}
+                aria-label="View logs"
+                disabled={actionsDisabled}
+                sx={actionButtonSx(theme)}
+              >
+                <LogsIcon fontSize="small" />
+              </IconButton>
+            </span>
+          </Tooltip>
+          <Tooltip title={!sessionIdAssigned ? awaitingIdTooltip : 'View launch info'}>
+            <span>
+              <IconButton
+                size="small"
+                onClick={handleShowEvents}
+                aria-label="View events"
+                disabled={actionsDisabled}
+                sx={actionButtonSx(theme)}
+              >
+                <FlagIcon fontSize="small" />
+              </IconButton>
+            </span>
+          </Tooltip>
+          <Tooltip title={!sessionIdAssigned ? awaitingIdTooltip : 'Delete session'}>
+            <span>
+              <IconButton
+                size="small"
+                onClick={handleDeleteClick}
+                aria-label="Delete session"
+                disabled={actionsDisabled}
+                sx={actionButtonSx(theme)}
+              >
+                <DeleteIcon fontSize="small" />
+              </IconButton>
+            </span>
+          </Tooltip>
+        </CardActions>
+
+        {/* Terminating: cover the whole card (content + actions) with one spinner. */}
+        {isTerminating && <BusyOverlay />}
+      </MuiCard>
     );
   },
 );

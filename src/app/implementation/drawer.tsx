@@ -60,7 +60,6 @@ export const DrawerImpl: React.FC<DrawerProps> = ({
       hideBackdrop={hideBackdrop}
       aria-labelledby={ariaLabelledBy}
       aria-describedby={ariaDescribedBy}
-      BackdropProps={BackdropProps}
       sx={{
         ...styles,
         '& .MuiDrawer-paper': {
@@ -74,6 +73,9 @@ export const DrawerImpl: React.FC<DrawerProps> = ({
         },
       }}
       {...props}
+      slotProps={{
+        backdrop: BackdropProps,
+      }}
     >
       {children}
     </MuiDrawer>

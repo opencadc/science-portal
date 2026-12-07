@@ -49,13 +49,14 @@ export function UsageRing({
     >
       <Box
         component="svg"
-        width={size}
-        height={size}
         viewBox={`0 0 ${size} ${size}`}
         aria-hidden
         sx={{
+          width: size,
+          height: size,
           display: 'block',
           transform: 'rotate(-90deg)',
+
           ...(isLoading && {
             animation: 'spin 1s linear infinite',
             '@keyframes spin': {

@@ -39,7 +39,12 @@ export default function OIDCCallbackPage() {
       <Typography variant="h6" sx={{ mt: 2 }}>
         Completing authentication...
       </Typography>
-      <Typography variant="body2" color="text.secondary">
+      <Typography
+        variant="body2"
+        sx={{
+          color: 'text.secondary',
+        }}
+      >
         Please wait while we set up your session.
       </Typography>
     </Box>

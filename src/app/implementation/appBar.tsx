@@ -815,8 +815,11 @@ export const AppBarImpl = React.forwardRef<HTMLDivElement, AppBarProps>(
                     anchorEl={anchorEl}
                     open={open}
                     onClose={handleMenuClose}
-                    MenuListProps={{
-                      'aria-labelledby': typeof menuLabel === 'string' ? menuLabel : 'Account menu',
+                    slotProps={{
+                      list: {
+                        'aria-labelledby':
+                          typeof menuLabel === 'string' ? menuLabel : 'Account menu',
+                      },
                     }}
                     anchorOrigin={{
                       vertical: 'bottom',

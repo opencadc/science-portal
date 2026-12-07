@@ -244,7 +244,13 @@ export const RegistrationModalImpl = React.forwardRef<HTMLDivElement, Registrati
         {...dialogProps}
       >
         <DialogTitle id="registration-dialog-title">
-          <Box display="flex" alignItems="center" justifyContent="space-between">
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
+          >
             Create CADC Account
             <IconButton
               aria-label="Close registration dialog"
@@ -278,7 +284,12 @@ export const RegistrationModalImpl = React.forwardRef<HTMLDivElement, Registrati
             )}
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <Typography variant="body2" color="text.secondary">
+              <Typography
+                variant="body2"
+                sx={{
+                  color: 'text.secondary',
+                }}
+              >
                 Fill in the form below to create your CADC account.
               </Typography>
 
@@ -382,19 +393,21 @@ export const RegistrationModalImpl = React.forwardRef<HTMLDivElement, Registrati
                 aria-label="Password"
                 aria-required="true"
                 aria-invalid={!!formErrors.password}
-                InputProps={{
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      <IconButton
-                        aria-label="toggle password visibility"
-                        onClick={handleTogglePasswordVisibility}
-                        edge="end"
-                        disabled={showLoading}
-                      >
-                        {showPassword ? <VisibilityOff /> : <Visibility />}
-                      </IconButton>
-                    </InputAdornment>
-                  ),
+                slotProps={{
+                  input: {
+                    endAdornment: (
+                      <InputAdornment position="end">
+                        <IconButton
+                          aria-label="toggle password visibility"
+                          onClick={handleTogglePasswordVisibility}
+                          edge="end"
+                          disabled={showLoading}
+                        >
+                          {showPassword ? <VisibilityOff /> : <Visibility />}
+                        </IconButton>
+                      </InputAdornment>
+                    ),
+                  },
                 }}
               />
 
@@ -413,19 +426,21 @@ export const RegistrationModalImpl = React.forwardRef<HTMLDivElement, Registrati
                 aria-label="Confirm password"
                 aria-required="true"
                 aria-invalid={!!formErrors.confirmPassword}
-                InputProps={{
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      <IconButton
-                        aria-label="toggle confirm password visibility"
-                        onClick={handleToggleConfirmPasswordVisibility}
-                        edge="end"
-                        disabled={showLoading}
-                      >
-                        {showConfirmPassword ? <VisibilityOff /> : <Visibility />}
-                      </IconButton>
-                    </InputAdornment>
-                  ),
+                slotProps={{
+                  input: {
+                    endAdornment: (
+                      <InputAdornment position="end">
+                        <IconButton
+                          aria-label="toggle confirm password visibility"
+                          onClick={handleToggleConfirmPasswordVisibility}
+                          edge="end"
+                          disabled={showLoading}
+                        >
+                          {showConfirmPassword ? <VisibilityOff /> : <Visibility />}
+                        </IconButton>
+                      </InputAdornment>
+                    ),
+                  },
                 }}
               />
             </Box>

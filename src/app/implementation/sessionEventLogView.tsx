@@ -137,7 +137,14 @@ export const SessionEventLogViewImpl: React.FC<SessionEventLogViewProps> = ({
     <>
       {/* View toggle and parse error warning (hidden when parsing is disabled) */}
       {!forceRawView && (
-        <Box display="flex" alignItems="center" justifyContent="space-between" mb={2}>
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            mb: 2,
+          }}
+        >
           <FormControlLabel
             control={
               <Checkbox
@@ -187,11 +194,23 @@ export const SessionEventLogViewImpl: React.FC<SessionEventLogViewProps> = ({
           (e.g. logs of a container that hasn't started), which would otherwise
           leave the view blank. */}
       {!hasError && showRawView && !hasRawContent && (
-        <Box display="flex" flexDirection="column" alignItems="center" py={4}>
+        <Box
+          sx={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            py: 4,
+          }}
+        >
           <Typography variant="h6" gutterBottom>
             {isLogsView ? 'No logs available' : 'No events available'}
           </Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography
+            variant="body2"
+            sx={{
+              color: 'text.secondary',
+            }}
+          >
             {isLogsView
               ? 'The container has not produced any output yet.'
               : 'No container events have been recorded for this session yet.'}
@@ -201,11 +220,23 @@ export const SessionEventLogViewImpl: React.FC<SessionEventLogViewProps> = ({
 
       {/* Table view display */}
       {!hasError && !showRawView && sortedEvents.length === 0 && (
-        <Box display="flex" flexDirection="column" alignItems="center" py={4}>
+        <Box
+          sx={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            py: 4,
+          }}
+        >
           <Typography variant="h6" gutterBottom>
             No events available
           </Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography
+            variant="body2"
+            sx={{
+              color: 'text.secondary',
+            }}
+          >
             No container events have been recorded for this session yet.
           </Typography>
         </Box>
@@ -235,7 +266,13 @@ export const SessionEventLogViewImpl: React.FC<SessionEventLogViewProps> = ({
                     />
                   </TableCell>
                   <TableCell>
-                    <Box display="flex" alignItems="center" gap={0.5}>
+                    <Box
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 0.5,
+                      }}
+                    >
                       {getEventIcon(event.reason)}
                       <Typography variant="body2">{event.reason}</Typography>
                     </Box>
@@ -258,12 +295,22 @@ export const SessionEventLogViewImpl: React.FC<SessionEventLogViewProps> = ({
                     </TableCell>
                   )}
                   <TableCell>
-                    <Typography variant="body2" color="text.secondary">
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        color: 'text.secondary',
+                      }}
+                    >
                       {formatTimestamp(event.firstTime)}
                     </Typography>
                   </TableCell>
                   <TableCell>
-                    <Typography variant="body2" color="text.secondary">
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        color: 'text.secondary',
+                      }}
+                    >
                       {formatTimestamp(event.lastTime)}
                     </Typography>
                   </TableCell>

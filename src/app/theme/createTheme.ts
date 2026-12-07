@@ -462,6 +462,42 @@ export const createTheme = (mode: ThemeMode, overrides?: ThemeOptions) => {
             '&.Mui-disabled': {
               transform: 'none',
             },
+            variants: [
+              {
+                props: { variant: 'contained', color: 'primary' },
+                style: {
+                  backgroundColor: tokens.colors.primary[500],
+                  color: tokens.colors.text.onPrimary,
+                  '&:hover': {
+                    backgroundColor: tokens.colors.primary[600],
+                    boxShadow: 'none',
+                  },
+                  '&:active': {
+                    backgroundColor: tokens.colors.primary[700],
+                  },
+                },
+              },
+              {
+                props: { variant: 'outlined', color: 'primary' },
+                style: {
+                  borderColor: tokens.colors.primary[500],
+                  color: tokens.colors.primary[500],
+                  '&:hover': {
+                    borderColor: tokens.colors.primary[600],
+                    backgroundColor: isDark ? primaryHoverFill : tokens.colors.primary[50],
+                  },
+                },
+              },
+              {
+                props: { variant: 'text', color: 'primary' },
+                style: {
+                  color: tokens.colors.primary[500],
+                  '&:hover': {
+                    backgroundColor: isDark ? primaryHoverFill : tokens.colors.primary[50],
+                  },
+                },
+              },
+            ],
           },
           sizeLarge: {
             padding: `${tokens.spacing[3]} ${tokens.spacing[6]}`,
@@ -477,31 +513,6 @@ export const createTheme = (mode: ThemeMode, overrides?: ThemeOptions) => {
             boxShadow: 'none',
             '&:hover': {
               boxShadow: 'none',
-            },
-          },
-          containedPrimary: {
-            backgroundColor: tokens.colors.primary[500],
-            color: tokens.colors.text.onPrimary,
-            '&:hover': {
-              backgroundColor: tokens.colors.primary[600],
-              boxShadow: 'none',
-            },
-            '&:active': {
-              backgroundColor: tokens.colors.primary[700],
-            },
-          },
-          outlinedPrimary: {
-            borderColor: tokens.colors.primary[500],
-            color: tokens.colors.primary[500],
-            '&:hover': {
-              borderColor: tokens.colors.primary[600],
-              backgroundColor: isDark ? primaryHoverFill : tokens.colors.primary[50],
-            },
-          },
-          textPrimary: {
-            color: tokens.colors.primary[500],
-            '&:hover': {
-              backgroundColor: isDark ? primaryHoverFill : tokens.colors.primary[50],
             },
           },
         },
@@ -879,61 +890,75 @@ export const createTheme = (mode: ThemeMode, overrides?: ThemeOptions) => {
           root: {
             borderRadius: tokens.borderRadius.lg,
             border: `1px solid`,
-          },
-          standardSuccess: {
-            backgroundColor: isDark
-              ? tokens.colors.semantic.success[900]
-              : tokens.colors.semantic.success[50],
-            borderColor: isDark
-              ? tokens.colors.semantic.success[700]
-              : tokens.colors.semantic.success[200],
-            color: isDark
-              ? tokens.colors.semantic.success[100]
-              : tokens.colors.semantic.success[800],
-            '& .MuiAlert-icon': {
-              color: isDark
-                ? tokens.colors.semantic.success[300]
-                : tokens.colors.semantic.success[600],
-            },
-          },
-          standardError: {
-            backgroundColor: isDark
-              ? tokens.colors.semantic.error[900]
-              : tokens.colors.semantic.error[50],
-            borderColor: isDark
-              ? tokens.colors.semantic.error[700]
-              : tokens.colors.semantic.error[200],
-            color: isDark ? tokens.colors.semantic.error[100] : tokens.colors.semantic.error[800],
-            '& .MuiAlert-icon': {
-              color: isDark ? tokens.colors.semantic.error[300] : tokens.colors.semantic.error[600],
-            },
-          },
-          standardWarning: {
-            backgroundColor: isDark
-              ? tokens.colors.semantic.warning[900]
-              : tokens.colors.semantic.warning[50],
-            borderColor: isDark
-              ? tokens.colors.semantic.warning[700]
-              : tokens.colors.semantic.warning[200],
-            // Use darker shades for better contrast in both modes
-            color: isDark ? tokens.colors.neutral[100] : tokens.colors.neutral[900],
-            '& .MuiAlert-icon': {
-              color: isDark
-                ? tokens.colors.semantic.warning[300]
-                : tokens.colors.semantic.warning[700],
-            },
-          },
-          standardInfo: {
-            backgroundColor: isDark
-              ? tokens.colors.semantic.info[900]
-              : tokens.colors.semantic.info[50],
-            borderColor: isDark
-              ? tokens.colors.semantic.info[700]
-              : tokens.colors.semantic.info[200],
-            color: isDark ? tokens.colors.semantic.info[100] : tokens.colors.semantic.info[800],
-            '& .MuiAlert-icon': {
-              color: isDark ? tokens.colors.semantic.info[300] : tokens.colors.semantic.info[600],
-            },
+            variants: [
+              {
+                props: { variant: 'standard', color: 'success' },
+                style: {
+                  backgroundColor: isDark
+                    ? tokens.colors.semantic.success[900]
+                    : tokens.colors.semantic.success[50],
+                  borderColor: isDark
+                    ? tokens.colors.semantic.success[700]
+                    : tokens.colors.semantic.success[200],
+                  color: isDark
+                    ? tokens.colors.semantic.success[100]
+                    : tokens.colors.semantic.success[800],
+                  '& .MuiAlert-icon': {
+                    color: isDark
+                      ? tokens.colors.semantic.success[300]
+                      : tokens.colors.semantic.success[600],
+                  },
+                },
+              },
+              {
+                props: { variant: 'standard', color: 'error' },
+                style: {
+                  backgroundColor: isDark
+                    ? tokens.colors.semantic.error[900]
+                    : tokens.colors.semantic.error[50],
+                  borderColor: isDark
+                    ? tokens.colors.semantic.error[700]
+                    : tokens.colors.semantic.error[200],
+                  color: isDark ? tokens.colors.semantic.error[100] : tokens.colors.semantic.error[800],
+                  '& .MuiAlert-icon': {
+                    color: isDark ? tokens.colors.semantic.error[300] : tokens.colors.semantic.error[600],
+                  },
+                },
+              },
+              {
+                props: { variant: 'standard', color: 'warning' },
+                style: {
+                  backgroundColor: isDark
+                    ? tokens.colors.semantic.warning[900]
+                    : tokens.colors.semantic.warning[50],
+                  borderColor: isDark
+                    ? tokens.colors.semantic.warning[700]
+                    : tokens.colors.semantic.warning[200],
+                  // Use darker shades for better contrast in both modes
+                  color: isDark ? tokens.colors.neutral[100] : tokens.colors.neutral[900],
+                  '& .MuiAlert-icon': {
+                    color: isDark
+                      ? tokens.colors.semantic.warning[300]
+                      : tokens.colors.semantic.warning[700],
+                  },
+                },
+              },
+              {
+                props: { variant: 'standard', color: 'info' },
+                style: {
+                  backgroundColor: isDark
+                    ? tokens.colors.semantic.info[900]
+                    : tokens.colors.semantic.info[50],
+                  borderColor: isDark
+                    ? tokens.colors.semantic.info[700]
+                    : tokens.colors.semantic.info[200],
+                  color: isDark ? tokens.colors.semantic.info[100] : tokens.colors.semantic.info[800],
+                  '& .MuiAlert-icon': {
+                    color: isDark ? tokens.colors.semantic.info[300] : tokens.colors.semantic.info[600],
+                  },
+                },
+              },
+            ],
           },
         },
       },

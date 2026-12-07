@@ -1,15 +1,7 @@
 'use client';
 
 import React, { useCallback, useState } from 'react';
-import {
-  Typography,
-  Box,
-  Tooltip,
-  ButtonBase,
-  Popover,
-  IconButton,
-  Skeleton,
-} from '@mui/material';
+import { Typography, Box, Tooltip, ButtonBase, Popover, IconButton, Skeleton } from '@mui/material';
 import {
   MonitorOutlined as SessionsIcon,
   Close as CloseIcon,
@@ -135,7 +127,9 @@ function SessionQuotaPanel({
             )}
           </Box>
 
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+          <Box
+            sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}
+          >
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
               {[
                 { key: 'used', label: 'Used', color: usedColor },
@@ -151,14 +145,25 @@ function SessionQuotaPanel({
                       flexShrink: 0,
                     }}
                   />
-                  <Typography variant="caption" color="text.secondary">
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      color: 'text.secondary',
+                    }}
+                  >
                     {item.label}
                   </Typography>
                 </Box>
               ))}
             </Box>
             {!isLoading && count >= max && (
-              <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'right' }}>
+              <Typography
+                variant="caption"
+                sx={{
+                  color: 'text.secondary',
+                  textAlign: 'right',
+                }}
+              >
                 At the limit
               </Typography>
             )}
