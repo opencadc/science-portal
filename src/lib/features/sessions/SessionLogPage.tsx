@@ -53,7 +53,7 @@ export function SessionLogPage({ sessionId, logView }: SessionLogPageProps) {
           size="small"
           sx={{ mb: 2 }}
         >
-          Back to sessions
+          Back to Home
         </Button>
 
         {!authLoading && !isAuthenticated ? (
