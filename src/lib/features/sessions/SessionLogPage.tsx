@@ -1,14 +1,16 @@
 'use client';
 
 import { useCallback } from 'react';
-import { Box, Button, CircularProgress, Container, Typography } from '@mui/material';
+import NextLink from 'next/link';
+import { Box, Button, CircularProgress, Container } from '@mui/material';
 import { ArrowBack as ArrowBackIcon } from '@mui/icons-material';
 import { DashboardWidget } from '@/app/components/DashboardWidget/DashboardWidget';
 import { SessionEventLogView } from '@/app/components/SessionEventLogView/SessionEventLogView';
 import { SkahaApiLinkActions } from '@/app/components/SkahaApiLinkActions/SkahaApiLinkActions';
+import { RequireAuth } from '@/app/components/RequireAuth/RequireAuth';
+import { routes } from '@/lib/routes';
 import { useAuthStatus } from '@/lib/hooks/useAuth';
 import { useSessionEventLog, useSessions } from '@/lib/hooks/useSessions';
-import { usePublicRuntimeConfig } from '@/lib/providers/PublicRuntimeConfigProvider';
 import type { SessionLogView } from '@/lib/sessions/skahaLinks';
 
 export interface SessionLogPageProps {
@@ -20,7 +22,6 @@ export interface SessionLogPageProps {
  * Full-page view of a session's Skaha events or logs.
  */
 export function SessionLogPage({ sessionId, logView }: SessionLogPageProps) {
-  const { basePath } = usePublicRuntimeConfig();
   const { data: authStatus, isLoading: authLoading } = useAuthStatus();
   const isAuthenticated = authStatus?.authenticated ?? false;
 
@@ -48,7 +49,8 @@ export function SessionLogPage({ sessionId, logView }: SessionLogPageProps) {
     <Box component="main" sx={{ flex: 1, pt: { xs: 3, md: 4 } }}>
       <Container maxWidth="xl" sx={{ mb: 4, px: { xs: 2, sm: 3 } }}>
         <Button
-          href={`${basePath}/`}
+          component={NextLink}
+          href={routes.home()}
           startIcon={<ArrowBackIcon />}
           size="small"
           sx={{ mb: 2 }}
@@ -56,16 +58,9 @@ export function SessionLogPage({ sessionId, logView }: SessionLogPageProps) {
           Back to Home
         </Button>
 
-        {!authLoading && !isAuthenticated ? (
-          <Box sx={{ py: 8, textAlign: 'center' }}>
-            <Typography variant="h5" component="h1" gutterBottom>
-              Sign in to continue
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              Sign in to view {isLogsView ? 'logs' : 'events'} for this session.
-            </Typography>
-          </Box>
-        ) : (
+        <RequireAuth
+          description={`Sign in to view ${isLogsView ? 'logs' : 'events'} for this session.`}
+        >
           <DashboardWidget
             title={`${titleLabel} - ${sessionName}`}
             isLoading={isLoading}
@@ -91,7 +86,7 @@ export function SessionLogPage({ sessionId, logView }: SessionLogPageProps) {
               />
             )}
           </DashboardWidget>
-        )}
+        </RequireAuth>
       </Container>
     </Box>
   );

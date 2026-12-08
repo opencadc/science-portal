@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useCallback, useMemo } from 'react';
+import NextLink from 'next/link';
 import {
   AppBar as MuiAppBar,
   Box as MuiBox,
@@ -27,6 +28,7 @@ import { List } from '@/app/components/List/List';
 import { ListItem } from '@/app/components/List/ListItem';
 import { useMobileDrawerOpen, useNavigationActions } from '@/lib/stores';
 import { tokens } from '@/app/design-system/tokens';
+import { isAppPath } from '@/lib/routes';
 
 export const AppBarImpl = React.forwardRef<HTMLDivElement, AppBarProps>(
   (
@@ -231,6 +233,8 @@ export const AppBarImpl = React.forwardRef<HTMLDivElement, AppBarProps>(
 
     const brand = (
       <Link
+        // App paths go through next/link so basePath is added and navigation stays client-side.
+        {...(isAppPath(logoHref) ? { component: NextLink } : {})}
         href={logoHref}
         onClick={handleLogoClick}
         variant="inherit"

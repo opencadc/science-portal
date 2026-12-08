@@ -13,7 +13,7 @@ import { SessionEventLogView } from '@/app/components/SessionEventLogView/Sessio
 import { SkahaApiLinkActions } from '@/app/components/SkahaApiLinkActions/SkahaApiLinkActions';
 import { useSessionEventLog } from '@/lib/hooks/useSessions';
 import { usePublicRuntimeConfig } from '@/lib/providers/PublicRuntimeConfigProvider';
-import { buildSessionLogPagePath } from '@/lib/sessions/skahaLinks';
+import { absolutePath, routes } from '@/lib/routes';
 
 /**
  * EventsModal implementation
@@ -71,7 +71,7 @@ export const EventsModalImpl: React.FC<EventsModalProps> = ({
             <Tooltip title={`Open ${noun} in a full page`}>
               <IconButton
                 component="a"
-                href={buildSessionLogPagePath(basePath, sessionId, logView)}
+                href={absolutePath(basePath, routes.sessionLog(sessionId, logView))}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`open ${noun} in a full page`}

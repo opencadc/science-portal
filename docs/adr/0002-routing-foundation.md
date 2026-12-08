@@ -71,10 +71,9 @@ src/
       storage.ts                    ← storageFilesUrl / storageUserUrl / storageHomeNodeUrl
   app/
     layout.tsx                      ← <html>, providers, title.template
-    not-found.tsx                   ← fallback for anything outside (portal)
+    not-found.tsx                   ← styled 404; wraps itself in PortalLayout
     (portal)/
-      layout.tsx                    ← PortalLayout (app bar, footer)
-      not-found.tsx                 ← styled 404 with "Back to Home"
+      layout.tsx                    ← PortalLayout (app bar, login modal)
       error.tsx                     ← styled error boundary with retry
       loading.tsx                   ← page-level skeleton
       page.tsx                      ← dashboard
@@ -117,9 +116,10 @@ Rules:
 ### 3. `(portal)` shell (fixes G2, G3, G4)
 
 - Move `PortalLayout` from the root layout to `(portal)/layout.tsx`. The root layout keeps only `<html>`, providers, and `ClientErrorBoundary`. Pages that need a different shell later (full-screen viewer, public landing page) get their own group, e.g. `(bare)`.
-- Add `not-found.tsx`, `error.tsx`, and `loading.tsx` in `(portal)`, styled with the existing `DashboardWidget` and MUI components, each with a link to `routes.home()`.
+- Add `error.tsx` and `loading.tsx` in `(portal)`, and `not-found.tsx` at the app root. Unmatched URLs always use the root `not-found` (a group's `not-found` only handles `notFound()` calls inside that group), so the root one wraps itself in `PortalLayout`. The 404 and error pages share a `StatusPage` view with a "Back to Home" link.
 - Add `title: { default: 'CANFAR Science Portal', template: '%s · CANFAR Science Portal' }` in the root layout. Each page exports `metadata`, or `generateMetadata` for `[id]` routes (e.g. `Events · {id}`).
-- **Auth gate:** a `RequireAuth` client component (in `src/app/components/RequireAuth/`) that uses `useAuthStatus()` and renders the existing "Sign in to continue" view when signed out. Pages opt in by wrapping their content in it; the dashboard keeps its signed-out landing view. This removes the copies in `SessionLogPage` and `SessionsDashboard`.
+- **Auth gate:** a `RequireAuth` client component (in `src/app/components/RequireAuth/`) that uses `useAuthStatus()` and renders a `SignInPrompt` when signed out. Pages opt in by wrapping their content in it. The dashboard keeps its larger signed-out landing view, built from the same `SignInPrompt`. The Sign in button logic (CANFAR login modal or OIDC redirect) lives in one `useSignIn()` hook.
+- **Logo link:** the app bar renders app paths (`isAppPath`) through `next/link`. Before this, the logo's plain `href="/"` went to the host root when a base path was set.
 
 ### 4. Middleware (fixes B1, B2)
 

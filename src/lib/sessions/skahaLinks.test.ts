@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  buildSessionLogPagePath,
   buildSkahaSessionViewUrl,
   isSkahaSessionUrl,
   isUrlOnOrigin,
@@ -23,15 +22,6 @@ describe('buildSkahaSessionViewUrl', () => {
   it('returns null without a base URL or session id', () => {
     expect(buildSkahaSessionViewUrl('', 'abc123', 'events')).toBeNull();
     expect(buildSkahaSessionViewUrl(SKAHA, '', 'events')).toBeNull();
-  });
-});
-
-describe('buildSessionLogPagePath', () => {
-  it('prefixes the base path', () => {
-    expect(buildSessionLogPagePath('/science-portal', 'abc123', 'logs')).toBe(
-      '/science-portal/sessions/abc123/logs',
-    );
-    expect(buildSessionLogPagePath('', 'abc123', 'events')).toBe('/sessions/abc123/events');
   });
 });
 

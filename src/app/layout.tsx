@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import { AppRouterCacheProvider } from '@mui/material-nextjs/v15-appRouter';
 import { ThemeProvider } from '@/app/theme/ThemeContext';
 import { SkipNavigation } from '@/app/components/SkipNavigation/SkipNavigation';
-import { PortalLayout } from '@/app/components/PortalLayout/PortalLayout';
 import { ClientErrorBoundary } from '@/app/components/ClientErrorBoundary';
 import { AuthProvider } from '@/app/providers/AuthProvider';
 import { QueryProvider } from '@/lib/providers/QueryProvider';
@@ -15,7 +14,10 @@ import './globals.css';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'CANFAR - Canadian Advanced Network for Astronomical Research',
+  title: {
+    default: 'CANFAR - Canadian Advanced Network for Astronomical Research',
+    template: '%s · CANFAR Science Portal',
+  },
   description: 'Empowering astronomical research through advanced computing',
 };
 
@@ -37,7 +39,7 @@ export default function RootLayout({
                   <ThemeProvider>
                     <ClientErrorBoundary>
                       <SkipNavigation />
-                      <PortalLayout>{children}</PortalLayout>
+                      {children}
                     </ClientErrorBoundary>
                   </ThemeProvider>
                 </AuthProvider>

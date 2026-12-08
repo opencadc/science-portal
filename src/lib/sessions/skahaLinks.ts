@@ -14,15 +14,6 @@ export function buildSkahaSessionViewUrl(
   return `${trimTrailingSlashes(skahaBaseUrl)}/v1/session/${encodeURIComponent(sessionId)}?view=${view}`;
 }
 
-/** Portal page that shows a session's events or logs. */
-export function buildSessionLogPagePath(
-  basePath: string,
-  sessionId: string,
-  view: SessionLogView,
-): string {
-  return `${basePath}/sessions/${encodeURIComponent(sessionId)}/${view}`;
-}
-
 /**
  * True when `targetURL` points at a session resource on the configured Skaha host.
  * Keeps the SSO hand-off route from becoming an open redirect.

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useCallback, useEffect, useRef } from 'react';
+import { useMemo, useCallback, useEffect } from 'react';
 import { ActiveSessionsWidget } from '@/app/components/ActiveSessionsWidget/ActiveSessionsWidget';
 import { SessionQuotaWidget } from '@/app/components/SessionQuotaWidget/SessionQuotaWidget';
 import { UserStorageWidget } from '@/app/components/UserStorageWidget/UserStorageWidget';
@@ -8,9 +8,10 @@ import { LaunchFormWidget } from '@/app/components/LaunchFormWidget/LaunchFormWi
 import { PlatformLoad } from '@/app/components/PlatformLoad/PlatformLoad';
 import { Footer } from '@/app/components/Footer/Footer';
 import { Box } from '@/app/components/Box/Box';
-import { Button, Container, Typography } from '@mui/material';
+import { SignInPrompt } from '@/app/components/SignInPrompt/SignInPrompt';
+import { Container } from '@mui/material';
 import type { SessionCardProps } from '@/app/types/SessionCardProps';
-import { useAuthStatus, useOIDCLogin } from '@/lib/hooks/useAuth';
+import { useAuthStatus } from '@/lib/hooks/useAuth';
 import { usePublicRuntimeConfig } from '@/lib/providers/PublicRuntimeConfigProvider';
 import { useSessions, useLaunchSession, usePlatformLoad } from '@/lib/hooks/useSessions';
 import { useContainerImages, useImageRepositories, useContext } from '@/lib/hooks/useImages';
@@ -24,12 +25,7 @@ import {
   DISCORD_URL,
   STATUS_PAGE_URL,
 } from '@/lib/config/site-config';
-import {
-  useAuthModalActions,
-  useOidcLoginPending,
-  useOperatingSessionIds,
-  useSessionUiActions,
-} from '@/lib/stores';
+import { useOperatingSessionIds, useSessionUiActions } from '@/lib/stores';
 import { SessionModalsHost } from '@/lib/features/sessions/SessionModalsHost';
 import { joinQueryErrors, queryErrorMessage } from '@/lib/query/query-result';
 
@@ -49,30 +45,6 @@ export function SessionsDashboard() {
 
   const operatingSessionIds = useOperatingSessionIds();
   const { clearOperating } = useSessionUiActions();
-  const { openLogin, setOidcLoginPending } = useAuthModalActions();
-  const isOidcLoginPending = useOidcLoginPending();
-  const { login: oidcLogin } = useOIDCLogin();
-  const oidcLoginInFlightRef = useRef(false);
-
-  const handleSignInClick = useCallback(() => {
-    if (!isOIDCMode) {
-      openLogin('manual');
-      return;
-    }
-    if (oidcLoginInFlightRef.current) {
-      return;
-    }
-    oidcLoginInFlightRef.current = true;
-    setOidcLoginPending(true);
-    void oidcLogin()
-      .catch((error: unknown) => {
-        console.error('OIDC sign-in failed:', error);
-      })
-      .finally(() => {
-        oidcLoginInFlightRef.current = false;
-        setOidcLoginPending(false);
-      });
-  }, [isOIDCMode, oidcLogin, openLogin, setOidcLoginPending]);
 
   const {
     data: sessions = [],
@@ -264,36 +236,7 @@ export function SessionsDashboard() {
       <SessionModalsHost />
       <Box component="main" sx={{ flex: 1, pt: { xs: 3, md: 4 } }}>
         {isLoggedOut ? (
-          <Container maxWidth="sm" sx={{ py: { xs: 10, md: 14 }, textAlign: 'center' }}>
-            <Typography
-              variant="h3"
-              component="h1"
-              sx={{
-                letterSpacing: '-0.025em',
-                lineHeight: 1.12,
-                mb: 1.5,
-              }}
-            >
-              Sign in to continue
-            </Typography>
-            <Typography
-              variant="body1"
-              color="text.secondary"
-              sx={{ mb: 4, lineHeight: 1.6, maxWidth: 420, mx: 'auto' }}
-            >
-              View your sessions, check storage, and launch notebooks, CARTA, and desktops on
-              CANFAR.
-            </Typography>
-            <Button
-              variant="contained"
-              size="large"
-              disabled={isOidcLoginPending}
-              onClick={handleSignInClick}
-              aria-label="Sign in"
-            >
-              {isOidcLoginPending ? 'Signing in…' : 'Sign in'}
-            </Button>
-          </Container>
+          <SignInPrompt description="View your sessions, check storage, and launch notebooks, CARTA, and desktops on CANFAR." />
         ) : (
           <>
             <Container maxWidth="xl" sx={{ mb: 4, px: { xs: 2, sm: 3 } }}>
