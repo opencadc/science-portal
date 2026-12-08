@@ -67,8 +67,8 @@ src/
   lib/
     routes.ts                       ← in-app path registry (no basePath)
     upstream/
-      skaha.ts                      ← skahaSessionUrl(id, view?) — encodes id
-      storage.ts                    ← storageUserUrl(username, path?) — encodes segments
+      skaha.ts                      ← skahaSessionUrl(base, id, view?) — encodes id
+      storage.ts                    ← storageFilesUrl / storageUserUrl / storageHomeNodeUrl
   app/
     layout.tsx                      ← <html>, providers, title.template
     not-found.tsx                   ← fallback for anything outside (portal)
@@ -140,17 +140,18 @@ export default auth((req) => {
 
 ### 5. Upstream URL builders (fixes B3)
 
+The builders are pure functions that take the base URL as an argument, so they can be tested without server config.
+
 ```ts
 // src/lib/upstream/skaha.ts
-export function skahaSessionUrl(id: string, view?: 'events' | 'logs'): string {
-  const base = serverApiConfig.skaha.baseUrl.replace(/\/+$/, '');
-  const url = `${base}/v1/session/${encodeURIComponent(id)}`;
+export function skahaSessionUrl(skahaBaseUrl: string, id: string, view?: 'events' | 'logs'): string {
+  const url = `${skahaBaseUrl.replace(/\/+$/, '')}/v1/session/${encodeURIComponent(id)}`;
   return view ? `${url}?view=${view}` : url;
 }
 ```
 
 - Use it in `api/sessions/[id]/route.ts`, `[id]/events`, `[id]/logs`, and `[id]/renew`.
-- Add a matching `storageUserUrl(username, path?)`: encode `username`, and encode each segment of `path` (keep `/` between segments, reject `..`).
+- `src/lib/upstream/storage.ts`: `storageFilesUrl`, `storageUserUrl` (quota) and `storageHomeNodeUrl` (raw VOSpace node). They encode `username`, and encode each segment of `path` (keeping `/` between segments). A `path` with a `.` or `..` segment returns `null`, and the route answers 400.
 - Unit tests: an `id` of `../../x` encodes to `..%2F..%2Fx`; a storage `path` containing `..` is rejected.
 
 ### 6. Auth audit for `/api/auth/*` (G5)

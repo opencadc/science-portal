@@ -17,6 +17,7 @@ import {
 import { API_TIMEOUTS, HTTP_STATUS } from '@/app/api/lib/http-constants';
 import { serverApiConfig } from '@/app/api/lib/server-config';
 import { createLogger } from '@/app/api/lib/logger';
+import { skahaSessionUrl } from '@/lib/upstream/skaha';
 
 /**
  * GET /api/sessions/[id]/events
@@ -35,7 +36,7 @@ export const GET = withErrorHandling(
     const authHeaders = await forwardAuthHeader(request);
 
     const response = await fetchExternalApi(
-      `${serverApiConfig.skaha.baseUrl}/v1/session/${sessionId}?view=events`,
+      skahaSessionUrl(serverApiConfig.skaha.baseUrl, sessionId, 'events'),
       {
         method: 'GET',
         headers: {

@@ -1,5 +1,7 @@
 import { auth } from '@/auth';
 import { NextResponse } from 'next/server';
+import { isOIDCAuth } from '@/lib/config/auth-config';
+import { isOidcPublicPath, portalHomeUrl } from '@/lib/auth/middleware-helpers';
 
 /**
  * Middleware for authentication.
@@ -15,21 +17,9 @@ import { NextResponse } from 'next/server';
  * session before the client-side OIDCRefreshErrorRecovery can sign out.
  */
 
-const OIDC_PUBLIC_PREFIXES = [
-  '/oidc-callback',
-  '/api/public-config',
-  '/api/health',
-  '/api/metrics',
-];
-
-function isOidcPublicPath(pathname: string): boolean {
-  if (pathname === '/') return true;
-  return OIDC_PUBLIC_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
-}
-
 export default auth((req) => {
-  const isOIDC = process.env.NEXT_USE_CANFAR !== 'true';
-  if (!isOIDC) {
+  // Same decision as the rest of the app (NEXT_USE_CANFAR or NEXT_PUBLIC_USE_CANFAR).
+  if (!isOIDCAuth()) {
     return NextResponse.next();
   }
 
@@ -55,7 +45,7 @@ export default auth((req) => {
     );
   }
 
-  return NextResponse.redirect(new URL('/', req.nextUrl));
+  return NextResponse.redirect(portalHomeUrl(req.nextUrl));
 });
 
 /**

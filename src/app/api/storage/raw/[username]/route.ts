@@ -13,6 +13,7 @@ import {
   forwardAuthHeader,
 } from '@/app/api/lib/api-utils';
 import { serverApiConfig } from '@/app/api/lib/server-config';
+import { storageHomeNodeUrl } from '@/lib/upstream/storage';
 import { HTTP_STATUS, API_TIMEOUTS } from '@/app/api/lib/http-constants';
 import { parseVOSpaceXML } from '@/lib/storage/parseVOSpaceXML';
 
@@ -25,8 +26,7 @@ export const GET = withErrorHandling(
     }
 
     const authHeaders = await forwardAuthHeader(request);
-    const storageBaseUrl = serverApiConfig.storage.baseUrl;
-    const storageUrl = `${storageBaseUrl}${username}`;
+    const storageUrl = storageHomeNodeUrl(serverApiConfig.storage.baseUrl, username);
 
     const response = await fetchExternalApi(
       storageUrl,

@@ -18,6 +18,7 @@ import {
 import { serverApiConfig } from '@/app/api/lib/server-config';
 import { API_TIMEOUTS } from '@/app/api/lib/http-constants';
 import { createLogger } from '@/app/api/lib/logger';
+import { skahaSessionUrl } from '@/lib/upstream/skaha';
 import type { SkahaSessionResponse } from '@/lib/api/skaha';
 import { getPublicRuntimeConfigFromEnv } from '@/lib/config/public-runtime-config';
 
@@ -48,7 +49,7 @@ export const POST = withErrorHandling(
 
     // SKAHA API: POST /v1/session/{sessionID} with action=renew as form data
     const response = await fetchExternalApi(
-      `${serverApiConfig.skaha.baseUrl}/v1/session/${sessionId}`,
+      skahaSessionUrl(serverApiConfig.skaha.baseUrl, sessionId),
       {
         method: 'POST',
         headers: {
@@ -80,7 +81,7 @@ export const POST = withErrorHandling(
 
       // Fetch the updated session details
       const sessionResponse = await fetchExternalApi(
-        `${serverApiConfig.skaha.baseUrl}/v1/session/${sessionId}`,
+        skahaSessionUrl(serverApiConfig.skaha.baseUrl, sessionId),
         {
           method: 'GET',
           headers: {
