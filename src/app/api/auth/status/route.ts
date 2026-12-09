@@ -23,6 +23,7 @@ import { serverApiConfig } from '@/app/api/lib/server-config';
 import { createLogger } from '@/app/api/lib/logger';
 import { API_TIMEOUTS, HTTP_STATUS } from '@/app/api/lib/http-constants';
 import { getPublicRuntimeConfigFromEnv } from '@/lib/config/public-runtime-config';
+import { isOIDCAuth } from '@/lib/config/auth-config';
 
 export interface User {
   username: string;
@@ -109,7 +110,7 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
   // built-in `/api/auth/session`. This route is CANFAR-only in practice;
   // we keep the endpoint reachable in OIDC mode for any external caller by
   // deriving the status from the NextAuth session directly (no JWT decode).
-  if (process.env.NEXT_USE_CANFAR !== 'true') {
+  if (isOIDCAuth()) {
     const { auth } = await import('@/auth');
     const session = await auth();
     if (!session?.user || session.error === 'RefreshAccessTokenError') {

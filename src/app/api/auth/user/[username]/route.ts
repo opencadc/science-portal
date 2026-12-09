@@ -11,7 +11,8 @@ import {
   errorResponse,
   successResponse,
   fetchExternalApi,
-  forwardCookies,
+  requireUpstreamAuth,
+  unauthorized,
   validateMethod,
   methodNotAllowed,
 } from '@/app/api/lib/api-utils';
@@ -42,14 +43,19 @@ export const GET = withErrorHandling(async (request: NextRequest, context: Route
     return errorResponse('Username parameter is required', HTTP_STATUS.BAD_REQUEST);
   }
 
-  const cookies = forwardCookies(request);
+  // Forward the caller's credentials (Bearer/CADC_SSO in CANFAR, the OIDC access
+  // token in OIDC) — never the raw Cookie header, which holds the NextAuth session.
+  const authHeaders = await requireUpstreamAuth(request);
+  if (!authHeaders) {
+    return unauthorized();
+  }
 
   const response = await fetchExternalApi(
     `${serverApiConfig.login.baseUrl}/users/${encodeURIComponent(username)}`,
     {
       method: 'GET',
       headers: {
-        ...cookies,
+        ...authHeaders,
         Accept: 'application/json',
       },
     },

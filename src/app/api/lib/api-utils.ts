@@ -7,6 +7,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { clipUntrustedDetails } from '@/lib/api/http-error';
+import { isOIDCAuth } from '@/lib/config/auth-config';
 import { HTTP_STATUS, HTTP_STATUS_NAMES, API_TIMEOUTS } from './http-constants';
 import {
   headersToRecord,
@@ -110,7 +111,7 @@ export async function fetchExternalApi(
 
   try {
     // Don't send credentials (cookies) in OIDC mode - only Bearer tokens
-    const isOIDC = process.env.NEXT_USE_CANFAR !== 'true';
+    const isOIDC = isOIDCAuth();
 
     const response = await fetch(url, {
       ...options,
@@ -177,9 +178,7 @@ export function forwardCookies(clientRequest: NextRequest): HeadersInit {
  *   caller; the cookie path is what unlocks single-sign-on across CANFAR apps.
  */
 export async function forwardAuthHeader(clientRequest: NextRequest): Promise<HeadersInit> {
-  const isOIDC = process.env.NEXT_USE_CANFAR !== 'true';
-
-  if (isOIDC) {
+  if (isOIDCAuth()) {
     // In OIDC mode, get the JWT from NextAuth session (server-side)
     const { auth } = await import('@/auth');
     const session = await auth();
@@ -208,6 +207,20 @@ export async function forwardAuthHeader(clientRequest: NextRequest): Promise<Hea
     ...(authHeader ? { Authorization: authHeader } : {}),
     ...cookieHeaders,
   };
+}
+
+/**
+ * Auth headers for an upstream call that must not run anonymously.
+ * Returns `null` when the caller sent no credentials (route should answer 401).
+ */
+export async function requireUpstreamAuth(clientRequest: NextRequest): Promise<HeadersInit | null> {
+  const headers = await forwardAuthHeader(clientRequest);
+  return Object.keys(headers).length > 0 ? headers : null;
+}
+
+/** Standard 401 for a request without credentials. */
+export function unauthorized(): NextResponse {
+  return errorResponse('Authentication required', HTTP_STATUS.UNAUTHORIZED);
 }
 
 /**

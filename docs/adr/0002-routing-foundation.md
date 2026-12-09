@@ -158,6 +158,21 @@ export function skahaSessionUrl(skahaBaseUrl: string, id: string, view?: 'events
 
 Confirm that `permissions`, `user/[username]`, `session`, and `sso-url` return 401 when there is no session in both modes. Add tests where any is missing.
 
+**Audit result (Phase 3):**
+
+| Route | Finding | Change |
+|-------|---------|--------|
+| `session`, `status` | Decided the mode from `NEXT_USE_CANFAR` only (same bug as B2). Both correctly report "signed out" rather than 401. | Use `isOIDCAuth()` |
+| `api-utils` `forwardAuthHeader`, `fetchExternalApi` | Same B2 mode check. With only `NEXT_PUBLIC_USE_CANFAR=true`, no CANFAR credentials reached any upstream. | Use `isOIDCAuth()` |
+| `permissions`, `user/[username]` | Forwarded the raw `Cookie` header (in OIDC mode that includes the NextAuth session cookie) to the AC service, and ran with no credentials at all. No in-app callers. | Forward `forwardAuthHeader()` credentials; return 401 when there are none (`requireUpstreamAuth`) |
+| `sso-url` | Already returns 401 without a Bearer token and 404 in OIDC mode. | None |
+
+Client URL builders (`lib/config/api.ts`, `lib/api/skaha.ts`) now also encode IDs and usernames, so an ID containing `/` reaches the right BFF route.
+
+### Typed routes
+
+`typedRoutes: true` is on. Literal `href`s are checked against real pages. Next only accepts dynamic segments that are literals, so `routes.ts` casts paths with runtime IDs to `Route`; to keep those casts honest it lists each dynamic page as `PageProps<'/sessions/[id]/events'>`, which fails to compile if that page is renamed or removed. Add new dynamic pages to that list.
+
 ### 7. Cleanup (G6)
 
 Remove `src/app/oidc-callback` after confirming with ops that no IdP client still registers `/oidc-callback` as a redirect URI.
