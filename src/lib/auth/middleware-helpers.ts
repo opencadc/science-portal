@@ -3,7 +3,9 @@
  * NextAuth. `pathname` values here exclude `basePath` (Next strips it).
  */
 
-import type { NextURL } from 'next/dist/server/web/next-url';
+import type { NextRequest } from 'next/server';
+
+type NextURL = NextRequest['nextUrl'];
 
 const OIDC_PUBLIC_PREFIXES = [
   '/oidc-callback',

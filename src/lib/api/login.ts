@@ -7,11 +7,8 @@
 
 import { saveToken, getAuthHeader } from '@/lib/auth/token-storage';
 import { getRuntimeBasePath } from '@/lib/config/runtime-public-snapshot';
-import {
-  ACCESS_LOGOUT_PATH,
-  CANFAR_ACCESS_HOST_FALLBACK,
-  CANFAR_DOMAIN_SUFFIX,
-} from '@/lib/config/site-config';
+import { ACCESS_LOGOUT_PATH, CANFAR_ACCESS_HOST_FALLBACK } from '@/lib/config/site-config';
+import { isCanfarHost } from '@/lib/sessions/skahaLinks';
 
 function authApiRoot(): string {
   return `${getRuntimeBasePath()}/api/auth`;
@@ -102,7 +99,7 @@ export async function logout(): Promise<void> {
   // production canfar.net hosts we use the portal's own origin; locally we
   // bounce off the canonical fallback so the service can clear the
   // `.canfar.net` cookie and then redirect back to localhost.
-  const accessHost = origin.includes(CANFAR_DOMAIN_SUFFIX) ? origin : CANFAR_ACCESS_HOST_FALLBACK;
+  const accessHost = isCanfarHost(window.location.hostname) ? origin : CANFAR_ACCESS_HOST_FALLBACK;
   window.location.href = `${accessHost}${ACCESS_LOGOUT_PATH}?target=${encodeURIComponent(target)}`;
 }
 

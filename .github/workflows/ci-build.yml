@@ -1,4 +1,4 @@
-# CI on every branch push: lint, test, Docker build, and Helm lint — no Harbor publish.
+# CI on every branch push: lint, typecheck, test, Docker build, and Helm lint — no Harbor publish.
 # Manual runs (`workflow_dispatch`) run the same checks.
 #
 # Publishing happens only via GitHub Releases in `harbor-release.yml`:
@@ -32,6 +32,9 @@ jobs:
 
       - name: Lint
         run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
 
       - name: Test
         run: npm run test

@@ -135,6 +135,7 @@ SRC hosts are documented as accepting **SKA IAM** tokens. CANFAR hosts accept **
 | `status/route.ts` | `src/app/api/auth/status/route.ts` | OIDC: `auth()`. CANFAR: whoami. Maps 401/403 → `{ authenticated: false }` |
 | `login/route.ts` | `src/app/api/auth/login/route.ts` | CANFAR form login; copies `Set-Cookie` |
 | `forwardAuthHeader` | `src/app/api/lib/api-utils.ts` | Mode-aware credential to upstream |
+| `requireUpstreamAuth` | same | `forwardAuthHeader`, or `null` when the caller sent no credentials (route answers 401) |
 | `forwardCookies` | same | Raw `Cookie` header |
 | `fetchExternalApi` | same | Upstream fetch; OIDC `credentials: 'omit'` |
 | `auth-middleware.ts` | `src/app/api/lib/auth-middleware.ts` | `requireAuth` / `checkAuthentication` — **unused by any route** |
@@ -345,8 +346,8 @@ The 303 chain must be a browser navigation; a server-side fetch would keep the c
 | `/api/auth/status` | GET | OIDC: `auth()`. CANFAR: FAH | CANFAR: `LOGIN_API/whoami` | CANFAR 401/403 → **200 `{authenticated:false}`** |
 | `/api/auth/login` | POST | FC | `LOGIN_API/login` | Pass-through |
 | `/api/auth/sso-url` | POST | Bearer (CANFAR only; 404 in OIDC) | `ACCESS_API/sso` | Pass-through |
-| `/api/auth/user/[username]` | GET | **FC only** | `LOGIN_API/users/{username}` | Pass-through |
-| `/api/auth/permissions` | GET | **FC only** | `LOGIN_API/permissions/…` | 403/404 → **200 `{granted:false}`**; 401 pass-through |
+| `/api/auth/user/[username]` | GET | FAH; no credentials → **401** (no upstream call) | `LOGIN_API/users/{username}` | Pass-through |
+| `/api/auth/permissions` | GET | FAH; no credentials → **401** (no upstream call) | `LOGIN_API/permissions/…` | 403/404 → **200 `{granted:false}`**; 401 pass-through |
 | `/api/auth/register` | POST | none | `REGISTRATION_URL` | Pass-through |
 | `/api/auth/reset-password` | POST | none | `PASSWORD_RESET_URL` | Pass-through |
 

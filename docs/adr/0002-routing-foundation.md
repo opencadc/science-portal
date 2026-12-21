@@ -51,7 +51,7 @@ The app chrome (`PortalLayout`) and all providers are in the root `layout.tsx`. 
 | G3 | Gap | No per-page titles. Every tab reads the same. | `layout.tsx`, pages |
 | G4 | Gap | Each page renders its own "Sign in to continue". New pages can forget it. | `SessionsDashboard.tsx`, `SessionLogPage.tsx` |
 | G5 | Gap | `/api/auth/*` is excluded from middleware (needed for NextAuth), so `permissions`, `user/[username]`, `session`, and `sso-url` must check auth themselves. Not yet audited. | `middleware.ts` matcher |
-| G6 | Cleanup | `/oidc-callback` is dead once no IdP still registers it. | `src/app/oidc-callback` |
+| G6 | Cleanup | `/oidc-callback` only bounces to `/`; the real OIDC callback is `/api/auth/callback/oidc`. Still referenced as the redirect URI in `.env.example` and the `auth-config` fallback, so it stays until no SKA IAM client registers it. | `src/app/oidc-callback` |
 
 Every gap gets worse with each page we add. Fixing them once, in shared places, is cheaper than fixing them per page.
 
@@ -175,7 +175,7 @@ Client URL builders (`lib/config/api.ts`, `lib/api/skaha.ts`) now also encode ID
 
 ### 7. Cleanup (G6)
 
-Remove `src/app/oidc-callback` after confirming with ops that no IdP client still registers `/oidc-callback` as a redirect URI.
+Remove `src/app/oidc-callback` only after confirming with ops that no SKA IAM client still registers `/oidc-callback` as a redirect URI, and after pointing `.env.example` and the `auth-config` fallback at `/api/auth/callback/oidc`. OIDC mode itself is unaffected: login goes through `/api/auth/callback/oidc`.
 
 ---
 
