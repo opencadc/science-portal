@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildSkahaSessionViewUrl,
+  isCanfarHost,
   isSkahaSessionUrl,
   isUrlOnOrigin,
   resolveAccessSsoUrl,
@@ -8,6 +9,20 @@ import {
 
 const SKAHA = 'https://ws-uv.canfar.net/skaha';
 const ACCESS = 'https://www.canfar.net/access';
+
+describe('isCanfarHost', () => {
+  it.each([
+    ['www.canfar.net', true],
+    ['canfar.net', true],
+    ['WWW.CANFAR.NET', true],
+    ['localhost', false],
+    ['src.skao.int', false],
+    ['canfar.net.evil.example', false],
+    ['evilcanfar.net', false],
+  ])('%s → %s', (hostname, expected) => {
+    expect(isCanfarHost(hostname)).toBe(expected);
+  });
+});
 
 describe('buildSkahaSessionViewUrl', () => {
   it('builds events and logs URLs', () => {

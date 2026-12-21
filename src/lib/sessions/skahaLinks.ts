@@ -1,4 +1,16 @@
+import { CANFAR_DOMAIN_SUFFIX } from '@/lib/config/site-config';
+
 export type SessionLogView = 'events' | 'logs';
+
+/**
+ * True when `hostname` is `canfar.net` or one of its subdomains. The access
+ * service only sets `CADC_SSO` for `.canfar.net` hosts, so a post-login
+ * hand-off from anywhere else (localhost, other domains) cannot help.
+ */
+export function isCanfarHost(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  return host === CANFAR_DOMAIN_SUFFIX || host.endsWith(`.${CANFAR_DOMAIN_SUFFIX}`);
+}
 
 function trimTrailingSlashes(url: string): string {
   return url.replace(/\/+$/, '');

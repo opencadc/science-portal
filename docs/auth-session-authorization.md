@@ -250,7 +250,7 @@ LoginModal
   → body = base64 token; Set-Cookie: CADC_SSO (Domain=.canfar.net)
   → copyCookies() + JSON { user, token }
   → saveToken(localStorage)
-  → POST /api/auth/sso-url { targetURL: current page }   (failure → skip, login still succeeds)
+  → portal on *.canfar.net? POST /api/auth/sso-url { targetURL: current page }   (other hosts or failure → skip, login still succeeds)
   → saveCredentials(sessionStorage) for certs
   → ssoUrl? window.location.assign(ssoUrl) → /access/sso 303 hops set CADC_SSO → back on the page (reload)
   → invalidate authKeys.status()
@@ -315,7 +315,7 @@ SKA IAM **rotates** refresh tokens. Two parallel refreshes with the same token �
 
 `/ac/login` returns a token but never sets `CADC_SSO`. The portal runs the access-service hand-off in two places, both CANFAR mode only:
 
-1. **After login** (`useLogin` CANFAR branch → `AppBarWithAuth`): `targetURL` is the current portal page; the tab navigates through the hops and reloads on the portal with cookies set for every host in `SSO_SERVERS`. If the POST fails, login completes without the hand-off.
+1. **After login** (`useLogin` CANFAR branch → `AppBarWithAuth`): `targetURL` is the current portal page; the tab navigates through the hops and reloads on the portal with cookies set for every host in `SSO_SERVERS`. Only runs when the portal itself is on a `canfar.net` host (`isCanfarHost`); elsewhere (localhost, other domains) the cookie could not reach the portal anyway. If the POST fails, login completes without the hand-off. The hand-off is complementary: the Bearer token from `/ac/login` is always saved first, and CANFAR-mode BFF calls forward both the Bearer header and `CADC_SSO`, so either one authenticates the user.
 2. **"Open in Skaha"** on the events/logs modals and `/sessions/{id}/events|logs` pages: fallback for logins that predate the hand-off or cookies that expired (JS cannot see the `HttpOnly` cookie). Flow:
 
 ```

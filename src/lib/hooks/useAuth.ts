@@ -29,6 +29,7 @@ import {
   type AuthStatus,
 } from '@/lib/api/login';
 import { usePublicRuntimeConfig } from '@/lib/providers/PublicRuntimeConfigProvider';
+import { isCanfarHost } from '@/lib/sessions/skahaLinks';
 
 function useAuthBasePath(): string {
   const { basePath } = usePublicRuntimeConfig();
@@ -136,7 +137,8 @@ export interface LoginResult {
   /**
    * CANFAR mode only: access-service URL that sets `CADC_SSO` and lands back on
    * the current page. The caller navigates to it after its own success handling.
-   * `null` in OIDC mode or when the hand-off could not be prepared.
+   * `null` in OIDC mode, when the portal is not on a `canfar.net` host, or when
+   * the hand-off could not be prepared.
    */
   ssoUrl: string | null;
 }
@@ -152,11 +154,13 @@ export function useLogin(options?: UseMutationOptions<LoginResult, Error, LoginC
         // CANFAR auth
         const user = await canfarLogin(credentials);
         let ssoUrl: string | null = null;
-        try {
-          ssoUrl = await getSsoHandoffUrl(window.location.href);
-        } catch (error) {
-          // Login already succeeded with the Bearer token; SSO is a bonus.
-          console.warn('CADC_SSO hand-off skipped:', error);
+        if (isCanfarHost(window.location.hostname)) {
+          try {
+            ssoUrl = await getSsoHandoffUrl(window.location.href);
+          } catch (error) {
+            // Login already succeeded with the Bearer token; SSO is a bonus.
+            console.warn('CADC_SSO hand-off skipped:', error);
+          }
         }
         return { user, ssoUrl };
       } else {
