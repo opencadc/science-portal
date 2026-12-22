@@ -2,12 +2,11 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { Box, IconButton, Tooltip, Typography } from '@mui/material';
-import {
-  OpenInNew as OpenInNewIcon,
-  ContentCopy as ContentCopyIcon,
-  Check as CheckIcon,
-} from '@mui/icons-material';
+import OpenInNewIcon from '@mui/icons-material/OpenInNew';
+import ContentCopyIcon from '@mui/icons-material/ContentCopy';
+import CheckIcon from '@mui/icons-material/Check';
 import type { SkahaApiLinkActionsProps } from '@/app/types/SkahaApiLinkActionsProps';
+import { useApiRoutes } from '@/lib/hooks/useApiRoutes';
 import { usePublicRuntimeConfig } from '@/lib/providers/PublicRuntimeConfigProvider';
 import { getSsoHandoffUrl } from '@/lib/api/login';
 import { buildSkahaSessionViewUrl } from '@/lib/sessions/skahaLinks';
@@ -15,17 +14,21 @@ import { buildSkahaSessionViewUrl } from '@/lib/sessions/skahaLinks';
 const COPIED_RESET_MS = 2000;
 
 /**
- * "Open in Skaha" + "Copy Skaha API URL" header buttons for session events/logs.
+ * "Open" + "Copy Skaha API URL" header buttons for session events/logs.
  *
  * CANFAR mode: opening goes through the access service's SSO hand-off so the
- * new tab holds a `CADC_SSO` cookie when it lands on Skaha. OIDC mode only
- * offers the copy button — SKA IAM tokens cannot be turned into a cookie.
+ * new tab holds a `CADC_SSO` cookie when it lands on Skaha.
+ *
+ * OIDC mode: SKA IAM tokens cannot be turned into a cookie, so a new tab on
+ * Skaha would get a 401. It opens the portal's own API route instead, which
+ * adds the token server-side and returns the same plain text.
  */
 export const SkahaApiLinkActionsImpl: React.FC<SkahaApiLinkActionsProps> = ({
   sessionId,
   logView,
 }) => {
   const { skahaApiUrl, useCanfar } = usePublicRuntimeConfig();
+  const { sessions: sessionRoutes } = useApiRoutes();
   const [copied, setCopied] = useState(false);
   const [opening, setOpening] = useState(false);
 
@@ -81,14 +84,14 @@ export const SkahaApiLinkActionsImpl: React.FC<SkahaApiLinkActionsProps> = ({
       <Typography variant="caption" component="div">
         {useCanfar
           ? 'Calling Skaha directly requires authentication: a canfar.net login cookie (“Open in Skaha” sets one), an Authorization: Bearer token, or a CADC certificate.'
-          : 'Calling Skaha directly requires authentication: send your SKA IAM access token as an Authorization: Bearer header.'}
+          : `Calling Skaha directly requires authentication: send your SKA IAM access token as an Authorization: Bearer header. This URL will not work in a browser tab; use “Open raw ${noun}” instead.`}
       </Typography>
     </Box>
   );
 
   return (
     <>
-      {useCanfar && (
+      {useCanfar ? (
         <Tooltip title={`Open ${noun} in Skaha (signs this browser in to canfar.net)`}>
           <span>
             <IconButton
@@ -100,6 +103,19 @@ export const SkahaApiLinkActionsImpl: React.FC<SkahaApiLinkActionsProps> = ({
               <OpenInNewIcon />
             </IconButton>
           </span>
+        </Tooltip>
+      ) : (
+        <Tooltip title={`Open raw ${noun}`}>
+          <IconButton
+            component="a"
+            href={sessionRoutes[logView](sessionId)}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`open raw ${noun}`}
+            size="small"
+          >
+            <OpenInNewIcon />
+          </IconButton>
         </Tooltip>
       )}
       <Tooltip title={copyTooltip}>
