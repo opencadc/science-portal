@@ -25,8 +25,9 @@ describe('SkahaApiLinkActions', () => {
     expect(html).toContain(`href="/science-portal/api/sessions/abc123/${view}"`);
     expect(html).toContain('target="_blank"');
     expect(html).toContain(`aria-label="open raw ${view}"`);
-    expect(html).toContain(`aria-label="copy skaha ${view} url"`);
+    expect(html).toContain(`aria-label="copy ${view} api url"`);
     expect(html).not.toContain('in skaha"');
+    expect(html).not.toContain(`aria-label="copy skaha ${view} url"`);
   });
 
   it.each(['events', 'logs'] as const)('CANFAR: keeps the Skaha hand-off for %s', (view) => {

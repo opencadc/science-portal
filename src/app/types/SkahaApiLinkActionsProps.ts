@@ -5,7 +5,7 @@ import type { SessionLogView } from '@/lib/sessions/skahaLinks';
  */
 export interface SkahaApiLinkActionsProps {
   /**
-   * Session whose Skaha events/logs URL is offered
+   * Session whose events/logs URL is offered
    */
   sessionId: string;
 

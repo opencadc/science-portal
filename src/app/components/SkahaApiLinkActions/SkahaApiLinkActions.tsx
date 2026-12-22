@@ -2,7 +2,8 @@ import { SkahaApiLinkActionsImpl } from '@/app/implementation/skahaApiLinkAction
 import type { SkahaApiLinkActionsProps } from '@/app/types/SkahaApiLinkActionsProps';
 
 /**
- * Header buttons that open or copy the direct Skaha URL for a session's events or logs.
+ * Header buttons that open or copy a session's events or logs URL.
+ * CANFAR copies the Skaha URL; OIDC copies the portal API URL.
  *
  * @example
  * ```tsx

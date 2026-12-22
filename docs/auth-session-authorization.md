@@ -329,7 +329,7 @@ click → window.open('') (sync, beats popup blockers)
   → each 303 hop sets CADC_SSO (Domain = host minus first label) → final Location = Skaha URL
 ```
 
-The 303 chain must be a browser navigation; a server-side fetch would keep the cookies. A 401 on any `GET /access/sso` hop means the token failed that host's signature check (expired). The token appears in the new tab's history as `cookieValue` — inherent to the access-service contract. OIDC mode replaces "Open in Skaha" with "Open raw events/logs" (SKA IAM tokens cannot become `CADC_SSO`): it opens the portal's `/api/sessions/{id}/events|logs`, which adds the Bearer token server-side from the NextAuth session. The copy tooltip explains that the raw Skaha URL needs a Bearer header.
+The 303 chain must be a browser navigation; a server-side fetch would keep the cookies. A 401 on any `GET /access/sso` hop means the token failed that host's signature check (expired). The token appears in the new tab's history as `cookieValue` — inherent to the access-service contract. OIDC mode replaces "Open in Skaha" with "Open raw events/logs" (SKA IAM tokens cannot become `CADC_SSO`): it opens the portal's `/api/sessions/{id}/events|logs`, which adds the Bearer token server-side from the NextAuth session. Copy uses that same portal API URL, because a browser tab cannot send the Skaha Bearer token.
 
 ---
 

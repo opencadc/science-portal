@@ -13,15 +13,22 @@ import { buildSkahaSessionViewUrl } from '@/lib/sessions/skahaLinks';
 
 const COPIED_RESET_MS = 2000;
 
+function absoluteUrl(path: string): string {
+  if (typeof window === 'undefined') return path;
+  return new URL(path, window.location.origin).toString();
+}
+
 /**
- * "Open" + "Copy Skaha API URL" header buttons for session events/logs.
+ * "Open" + "Copy" header buttons for session events/logs.
  *
  * CANFAR mode: opening goes through the access service's SSO hand-off so the
- * new tab holds a `CADC_SSO` cookie when it lands on Skaha.
+ * new tab holds a `CADC_SSO` cookie when it lands on Skaha. Copy offers the
+ * Skaha API URL.
  *
- * OIDC mode: SKA IAM tokens cannot be turned into a cookie, so a new tab on
- * Skaha would get a 401. It opens the portal's own API route instead, which
- * adds the token server-side and returns the same plain text.
+ * OIDC mode: SKA IAM tokens cannot be turned into a cookie, so a browser tab
+ * on Skaha gets a 401. Open and copy use the portal API route instead. That
+ * route adds the Bearer token from the NextAuth session and returns the same
+ * plain text.
  */
 export const SkahaApiLinkActionsImpl: React.FC<SkahaApiLinkActionsProps> = ({
   sessionId,
@@ -32,8 +39,10 @@ export const SkahaApiLinkActionsImpl: React.FC<SkahaApiLinkActionsProps> = ({
   const [copied, setCopied] = useState(false);
   const [opening, setOpening] = useState(false);
 
-  const apiUrl = buildSkahaSessionViewUrl(skahaApiUrl, sessionId, logView);
+  const skahaUrl = buildSkahaSessionViewUrl(skahaApiUrl, sessionId, logView);
+  const portalApiPath = sessionRoutes[logView](sessionId);
   const noun = logView === 'logs' ? 'logs' : 'events';
+  const copyUrl = useCanfar ? skahaUrl : absoluteUrl(portalApiPath);
 
   useEffect(() => {
     if (!copied) return;
@@ -42,7 +51,7 @@ export const SkahaApiLinkActionsImpl: React.FC<SkahaApiLinkActionsProps> = ({
   }, [copied]);
 
   const handleOpen = useCallback(async () => {
-    if (!apiUrl) return;
+    if (!skahaUrl) return;
     // Open synchronously inside the click so popup blockers allow it, then
     // point it at the SSO URL once we have it.
     const win = window.open('', '_blank');
@@ -50,41 +59,41 @@ export const SkahaApiLinkActionsImpl: React.FC<SkahaApiLinkActionsProps> = ({
     win.opener = null;
     setOpening(true);
     try {
-      win.location.href = await getSsoHandoffUrl(apiUrl);
+      win.location.href = await getSsoHandoffUrl(skahaUrl);
     } catch (error) {
       console.error('SSO hand-off failed; opening Skaha without it:', error);
-      win.location.href = apiUrl;
+      win.location.href = skahaUrl;
     } finally {
       setOpening(false);
     }
-  }, [apiUrl]);
+  }, [skahaUrl]);
 
   const handleCopy = useCallback(async () => {
-    if (!apiUrl) return;
+    if (!copyUrl) return;
     try {
-      await navigator.clipboard.writeText(apiUrl);
+      await navigator.clipboard.writeText(copyUrl);
       setCopied(true);
     } catch (error) {
-      console.error('Failed to copy Skaha API URL:', error);
+      console.error('Failed to copy API URL:', error);
     }
-  }, [apiUrl]);
+  }, [copyUrl]);
 
-  if (!apiUrl) return null;
+  if (!copyUrl) return null;
 
   const copyTooltip = copied ? (
     'Copied'
   ) : (
     <Box>
       <Typography variant="body2" component="div" sx={{ fontWeight: 600, mb: 0.5 }}>
-        Copy Skaha API URL
+        {useCanfar ? 'Copy Skaha API URL' : 'Copy portal API URL'}
       </Typography>
       <Typography variant="caption" component="div" sx={{ wordBreak: 'break-all', mb: 0.5 }}>
-        {apiUrl}
+        {copyUrl}
       </Typography>
       <Typography variant="caption" component="div">
         {useCanfar
           ? 'Calling Skaha directly requires authentication: a canfar.net login cookie (“Open in Skaha” sets one), an Authorization: Bearer token, or a CADC certificate.'
-          : `Calling Skaha directly requires authentication: send your SKA IAM access token as an Authorization: Bearer header. This URL will not work in a browser tab; use “Open raw ${noun}” instead.`}
+          : 'This portal URL uses your Science Portal login and returns the same plain text. A browser tab cannot call Skaha directly.'}
       </Typography>
     </Box>
   );
@@ -108,7 +117,7 @@ export const SkahaApiLinkActionsImpl: React.FC<SkahaApiLinkActionsProps> = ({
         <Tooltip title={`Open raw ${noun}`}>
           <IconButton
             component="a"
-            href={sessionRoutes[logView](sessionId)}
+            href={portalApiPath}
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`open raw ${noun}`}
@@ -120,7 +129,7 @@ export const SkahaApiLinkActionsImpl: React.FC<SkahaApiLinkActionsProps> = ({
       )}
       <Tooltip title={copyTooltip}>
         <IconButton
-          aria-label={`copy skaha ${noun} url`}
+          aria-label={useCanfar ? `copy skaha ${noun} url` : `copy ${noun} api url`}
           onClick={() => void handleCopy()}
           size="small"
         >
