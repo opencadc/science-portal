@@ -1,41 +1,28 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import {
-  Typography,
-  Box,
-  Skeleton,
-  Tooltip,
-  Popover,
-  IconButton,
-  ButtonBase,
-} from '@mui/material';
-import {
-  Close as CloseIcon,
-  Refresh as RefreshIcon,
-  FolderOutlined as StorageIcon,
-} from '@mui/icons-material';
+import { Typography, Box, Skeleton, Tooltip, Popover, IconButton, ButtonBase } from '@mui/material';
+import CloseIcon from '@mui/icons-material/Close';
+import RefreshIcon from '@mui/icons-material/Refresh';
+import StorageIcon from '@mui/icons-material/FolderOutlined';
 import { useTheme } from '@mui/material/styles';
-import {
-  UserStorageWidgetProps,
-  StorageData,
-} from '@/app/types/UserStorageWidgetProps';
+import type { UserStorageWidgetProps } from '@/app/types/UserStorageWidgetProps';
+import type { StorageData } from '@/lib/storage/parseVOSpaceXML';
+import type { PortalErrorDescription } from '@/lib/api/describe-error';
+import { WidgetErrorNotice } from '@/app/components/WidgetErrorNotice/WidgetErrorNotice';
 import { UsageRing } from '@/app/components/UsageRing/UsageRing';
 import { tokens } from '@/app/design-system/tokens';
-import {
-  USAGE_RING_SIZE,
-  usageFillColor,
-  usageTrackColor,
-} from '@/app/design-system/usageMeter';
+import { USAGE_RING_SIZE, usageFillColor, usageTrackColor } from '@/app/design-system/usageMeter';
 import { formatRelativeToNow } from '@/lib/utils/relative-time';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 
 dayjs.extend(utc);
 
+/** Decimal units (1 GB = 10^9 bytes), the way production quotas are set. */
 const convertToFileSize = (bytes: number): string => {
   if (!bytes || bytes === 0) return '0 B';
-  const thresh = 1024;
+  const thresh = 1000;
   if (Math.abs(bytes) < thresh) return `${bytes} B`;
 
   const units = ['KB', 'MB', 'GB', 'TB', 'PB'];
@@ -114,6 +101,34 @@ function displayStoragePath(path: string): string {
   return trimmed.endsWith('/') ? trimmed : `${trimmed}/`;
 }
 
+function formatUsagePct(usage: number): string {
+  if (usage > 0 && usage < 0.1) return '<0.1%';
+  return `${usage.toFixed(usage < 10 ? 1 : 0)}%`;
+}
+
+/** Text for used / limit / percentage. Values the service left out are named, not shown as 0. */
+function storageLabels(
+  data: StorageData | null,
+  fileSizeFormatter: (bytes: number) => string,
+): { primary: string; secondary: string } {
+  const size = data?.size ?? null;
+  const quota = data?.quota ?? null;
+  const usage = data?.usage ?? null;
+  if (size === null) {
+    return {
+      primary: 'Usage not reported',
+      secondary: quota === null ? '' : `quota ${fileSizeFormatter(quota)}`,
+    };
+  }
+  if (quota === null || usage === null) {
+    return { primary: `${fileSizeFormatter(size)} used`, secondary: 'no quota reported' };
+  }
+  return {
+    primary: `${formatUsagePct(usage)} full`,
+    secondary: `${fileSizeFormatter(size)} / ${fileSizeFormatter(quota)}`,
+  };
+}
+
 type StorageDetailsPanelProps = {
   isLoading?: boolean;
   data?: StorageData | null;
@@ -122,7 +137,7 @@ type StorageDetailsPanelProps = {
   fileSizeFormatter?: (bytes: number) => string;
 };
 
-function StorageDetailsPanel({
+export function StorageDetailsPanel({
   isLoading = false,
   data = null,
   emptyMessage = 'No storage data available',
@@ -131,17 +146,21 @@ function StorageDetailsPanel({
   onClose,
   onRefresh,
   isFetching = false,
-  errorMessage,
+  error,
+  onRetry,
 }: StorageDetailsPanelProps & {
   onClose?: () => void;
   onRefresh?: () => void;
   isFetching?: boolean;
-  errorMessage?: string;
+  error?: PortalErrorDescription;
+  onRetry?: () => void;
 }) {
   const theme = useTheme();
   const [relativeNowMs, setRelativeNowMs] = useState(() => Date.now());
   const displayData = isLoading ? null : data;
   const usage = displayData?.usage ?? 0;
+  const hasUsage = displayData?.usage != null;
+  const labels = storageLabels(displayData, fileSizeFormatter);
   const usedColor = usageFillColor(usage, theme);
   const trackColor = usageTrackColor(theme);
   const usedPct = Math.min(100, Math.max(0, usage));
@@ -152,7 +171,9 @@ function StorageDetailsPanel({
   }, [displayData?.date, dateFormatter]);
 
   const sizeTotalsModifiedRelative = useMemo(() => {
-    return displayData?.date ? formatRelativeStorageModified(displayData.date, relativeNowMs) : null;
+    return displayData?.date
+      ? formatRelativeStorageModified(displayData.date, relativeNowMs)
+      : null;
   }, [displayData?.date, relativeNowMs]);
 
   useEffect(() => {
@@ -225,11 +246,16 @@ function StorageDetailsPanel({
         </Box>
       )}
 
-      {errorMessage && !displayData ? (
-        <Typography variant="body2" color="error">
-          {errorMessage}
-        </Typography>
-      ) : !displayData && !isLoading ? (
+      {error && !isLoading && (
+        <WidgetErrorNotice
+          error={error}
+          hasStaleData={Boolean(displayData)}
+          isRetrying={isFetching}
+          onRetry={onRetry}
+        />
+      )}
+
+      {error && !displayData && !isLoading ? null : !displayData && !isLoading ? (
         <Typography variant="body2" color="text.secondary">
           {emptyMessage}
         </Typography>
@@ -252,43 +278,45 @@ function StorageDetailsPanel({
             ) : (
               <>
                 <Typography variant="body1" sx={{ fontWeight: 600 }}>
-                  {usage.toFixed(usage < 10 ? 1 : 0)}% full
+                  {labels.primary}
                 </Typography>
                 <Typography
                   variant="body2"
                   color="text.secondary"
                   sx={{ fontFamily: tokens.typography.fontFamily.mono }}
                 >
-                  {fileSizeFormatter(displayData?.size ?? 0)} / {fileSizeFormatter(displayData?.quota ?? 0)}
+                  {labels.secondary}
                 </Typography>
               </>
             )}
           </Box>
 
-          <Box
-            aria-hidden
-            sx={{
-              height: 8,
-              borderRadius: tokens.borderRadius.fullCSS,
-              overflow: 'hidden',
-              display: 'flex',
-              backgroundColor: trackColor,
-              mb: 1.25,
-            }}
-          >
-            {isLoading ? (
-              <Skeleton variant="rectangular" width="100%" height={8} />
-            ) : (
-              <Box
-                sx={{
-                  width: `${usedPct}%`,
-                  minWidth: usedPct > 0 ? 4 : 0,
-                  backgroundColor: usedColor,
-                  borderRadius: tokens.borderRadius.fullCSS,
-                }}
-              />
-            )}
-          </Box>
+          {(isLoading || hasUsage) && (
+            <Box
+              aria-hidden
+              sx={{
+                height: 8,
+                borderRadius: tokens.borderRadius.fullCSS,
+                overflow: 'hidden',
+                display: 'flex',
+                backgroundColor: trackColor,
+                mb: 1.25,
+              }}
+            >
+              {isLoading ? (
+                <Skeleton variant="rectangular" width="100%" height={8} />
+              ) : (
+                <Box
+                  sx={{
+                    width: `${usedPct}%`,
+                    minWidth: usedPct > 0 ? 4 : 0,
+                    backgroundColor: usedColor,
+                    borderRadius: tokens.borderRadius.fullCSS,
+                  }}
+                />
+              )}
+            </Box>
+          )}
 
           <Box
             sx={{
@@ -299,40 +327,43 @@ function StorageDetailsPanel({
             }}
           >
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-              {[
-                { key: 'used', label: 'Used', color: usedColor },
-                { key: 'available', label: 'Available', color: trackColor },
-              ].map((item) => (
-                <Box key={item.key} sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                  <Box
-                    sx={{
-                      width: 8,
-                      height: 8,
-                      borderRadius: '2px',
-                      backgroundColor: item.color,
-                      flexShrink: 0,
-                    }}
-                  />
-                  <Typography variant="caption" color="text.secondary">
-                    {item.label}
-                  </Typography>
-                </Box>
-              ))}
+              {(isLoading || hasUsage) &&
+                [
+                  { key: 'used', label: 'Used', color: usedColor },
+                  { key: 'available', label: 'Available', color: trackColor },
+                ].map((item) => (
+                  <Box key={item.key} sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                    <Box
+                      sx={{
+                        width: 8,
+                        height: 8,
+                        borderRadius: '2px',
+                        backgroundColor: item.color,
+                        flexShrink: 0,
+                      }}
+                    />
+                    <Typography variant="caption" color="text.secondary">
+                      {item.label}
+                    </Typography>
+                  </Box>
+                ))}
             </Box>
-            {sizeTotalsModifiedRelative && sizeTotalsModifiedRelative !== 'Unknown' && !isLoading && (
-              <Tooltip
-                title={sizeTotalsModifiedAbsolute ? `${sizeTotalsModifiedAbsolute}` : 'Unknown'}
-              >
-                <Typography
-                  variant="body2"
-                  color="text.secondary"
-                  noWrap
-                  sx={{ flexShrink: 0, textAlign: 'right' }}
+            {sizeTotalsModifiedRelative &&
+              sizeTotalsModifiedRelative !== 'Unknown' &&
+              !isLoading && (
+                <Tooltip
+                  title={sizeTotalsModifiedAbsolute ? `${sizeTotalsModifiedAbsolute}` : 'Unknown'}
                 >
-                  Modified {sizeTotalsModifiedRelative}
-                </Typography>
-              </Tooltip>
-            )}
+                  <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    noWrap
+                    sx={{ flexShrink: 0, textAlign: 'right' }}
+                  >
+                    Modified {sizeTotalsModifiedRelative}
+                  </Typography>
+                </Tooltip>
+              )}
           </Box>
         </>
       )}
@@ -347,7 +378,8 @@ export const UserStorageWidgetImpl = React.forwardRef<HTMLDivElement, UserStorag
       isLoading = false,
       isFetching = false,
       data = null,
-      errorMessage,
+      error,
+      onRetry,
       onRefresh,
       showRefreshButton = true,
       emptyMessage = 'No storage data available',
@@ -363,15 +395,18 @@ export const UserStorageWidgetImpl = React.forwardRef<HTMLDivElement, UserStorag
     const usage = data?.usage ?? 0;
     const usedColor = usageFillColor(usage, theme);
     const trackColor = usageTrackColor(theme);
-    const usedLabel = fileSizeFormatter(data?.size ?? 0);
-    const quotaLabel = fileSizeFormatter(data?.quota ?? 0);
-    const pctLabel = `${usage.toFixed(usage < 10 ? 1 : 0)}%`;
+    const labels = storageLabels(data, fileSizeFormatter);
+    const summary = data
+      ? [labels.primary, labels.secondary].filter(Boolean).join(', ')
+      : 'no data';
 
-    const ariaLabel = errorMessage
-      ? `${title} unavailable. ${errorMessage}`
-      : isLoading
-        ? `${title}, loading`
-        : `${title}, ${pctLabel} full, ${usedLabel} of ${quotaLabel}. Show details.`;
+    const ariaLabel = isLoading
+      ? `${title}, loading`
+      : error
+        ? `${title} unavailable. ${error.title}. Show details.`
+        : `${title}, ${summary}. Show details.`;
+    const tooltip =
+      error && !isLoading ? `${title} unavailable: ${error.title}` : `${title} — click for details`;
 
     const handleClose = useCallback(() => {
       setAnchorEl(null);
@@ -383,7 +418,7 @@ export const UserStorageWidgetImpl = React.forwardRef<HTMLDivElement, UserStorag
 
     return (
       <Box ref={ref} sx={{ display: 'inline-flex' }}>
-        <Tooltip title={open ? '' : `${title} — click for details`} disableHoverListener={open}>
+        <Tooltip title={open ? '' : tooltip} disableHoverListener={open}>
           <ButtonBase
             onClick={handleToggle}
             aria-label={ariaLabel}
@@ -412,9 +447,10 @@ export const UserStorageWidgetImpl = React.forwardRef<HTMLDivElement, UserStorag
             }}
           >
             <UsageRing
-              usage={errorMessage && !data ? 0 : usage}
+              usage={usage}
               isLoading={isLoading}
-              usedColor={errorMessage && !data ? theme.palette.error.main : usedColor}
+              hasError={Boolean(error)}
+              usedColor={usedColor}
               trackColor={trackColor}
               icon={<StorageIcon />}
             />
@@ -440,7 +476,8 @@ export const UserStorageWidgetImpl = React.forwardRef<HTMLDivElement, UserStorag
             emptyMessage={emptyMessage}
             dateFormatter={dateFormatter}
             fileSizeFormatter={fileSizeFormatter}
-            errorMessage={errorMessage}
+            error={error}
+            onRetry={onRetry}
             onClose={handleClose}
             onRefresh={showRefreshButton ? onRefresh : undefined}
           />

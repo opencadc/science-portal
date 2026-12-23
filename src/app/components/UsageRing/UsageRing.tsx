@@ -2,6 +2,8 @@
 
 import type { ReactNode } from 'react';
 import { Box } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
+import WarningIcon from '@mui/icons-material/PriorityHigh';
 import {
   USAGE_RING_ICON_SIZE,
   USAGE_RING_SIZE,
@@ -12,6 +14,8 @@ import {
 type UsageRingProps = {
   usage: number;
   isLoading?: boolean;
+  /** Failed load: full ring in the error color with a warning mark instead of `icon`. */
+  hasError?: boolean;
   usedColor: string;
   trackColor: string;
   size?: number;
@@ -26,12 +30,16 @@ type UsageRingProps = {
 export function UsageRing({
   usage,
   isLoading = false,
-  usedColor,
+  hasError = false,
+  usedColor: usageColor,
   trackColor,
   size = USAGE_RING_SIZE,
   icon,
 }: UsageRingProps) {
-  const clamped = clampUsagePct(usage);
+  const theme = useTheme();
+  const showError = hasError && !isLoading;
+  const clamped = showError ? 100 : clampUsagePct(usage);
+  const usedColor = showError ? theme.palette.error.main : usageColor;
   const radius = (size - USAGE_RING_STROKE) / 2;
   const circumference = 2 * Math.PI * radius;
   const dash = (clamped / 100) * circumference;
@@ -110,7 +118,7 @@ export function UsageRing({
           },
         }}
       >
-        {icon}
+        {showError ? <WarningIcon /> : icon}
       </Box>
     </Box>
   );

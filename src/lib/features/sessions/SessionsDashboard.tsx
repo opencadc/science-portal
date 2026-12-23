@@ -27,6 +27,7 @@ import {
 } from '@/lib/config/site-config';
 import { useOperatingSessionIds, useSessionUiActions } from '@/lib/stores';
 import { SessionModalsHost } from '@/lib/features/sessions/SessionModalsHost';
+import { describePortalError } from '@/lib/api/describe-error';
 import { joinQueryErrors, queryErrorMessage } from '@/lib/query/query-result';
 
 function contextReportsGpu(gpus: { options?: number[] } | null | undefined): boolean {
@@ -51,6 +52,7 @@ export function SessionsDashboard() {
     isLoading: isLoadingSessionsQuery,
     isFetching: isFetchingSessions,
     error: sessionsError,
+    isLoadingError: sessionsNeverLoaded,
     refetch: refetchSessions,
   } = useSessions(isAuthenticated);
 
@@ -88,7 +90,14 @@ export function SessionsDashboard() {
   } = useUserStorageSummary(username, isAuthenticated);
 
   const sessionsErrorMessage = queryErrorMessage(sessionsError);
-  const storageErrorMessage = queryErrorMessage(storageError);
+  const sessionsWidgetError = describePortalError(sessionsError, { subject: 'sessions' });
+  const storageWidgetError = describePortalError(storageError, {
+    subject: 'home storage',
+    notFound: {
+      title: `Home folder not found for ${username}`,
+      advice: 'It may not have been created yet. Contact support if this continues.',
+    },
+  });
   const launchFormErrorMessage = joinQueryErrors([imagesError, repositoriesError, contextError]);
 
   const {
@@ -253,16 +262,18 @@ export function SessionsDashboard() {
                   headerActions={
                     <>
                       <SessionQuotaWidget
-                        count={activeSessions.length}
+                        count={sessionsNeverLoaded ? undefined : activeSessions.length}
                         isLoading={isLoadingSessions}
                         isFetching={isAuthenticated && isFetchingSessions}
-                        errorMessage={sessionsErrorMessage}
+                        error={sessionsWidgetError}
+                        onRetry={() => void refetchSessions()}
                       />
                       <UserStorageWidget
                         data={storageSummary ?? null}
                         isLoading={isLoadingUserStorage}
                         isFetching={isAuthenticated && isFetchingStorageSummary}
-                        errorMessage={storageErrorMessage}
+                        error={storageWidgetError}
+                        onRetry={() => void refetchStorage()}
                       />
                     </>
                   }
@@ -288,8 +299,8 @@ export function SessionsDashboard() {
                     onRefresh={handleLaunchFormRefresh}
                     activeSessions={sessions}
                     launchSessionFn={handleLaunchSession}
-                    coreOptions={context?.cores.options}
-                    memoryOptions={context?.memoryGB.options}
+                    coreOptions={context?.cores?.options}
+                    memoryOptions={context?.memoryGB?.options}
                     gpuSelectionEnabled={
                       context
                         ? contextReportsGpu(context.gpus)

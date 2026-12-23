@@ -11,10 +11,14 @@
  */
 
 export interface StorageData {
-  size: number;
-  quota: number;
-  date: string;
-  usage: number;
+  /** Used bytes, or null when the service did not report it. */
+  size: number | null;
+  /** Limit in bytes, or null when the service did not report one (0 counts as none). */
+  quota: number | null;
+  /** Last modification, or null when not reported. */
+  date: string | null;
+  /** Used share of the limit in percent, or null when either number is missing. */
+  usage: number | null;
   /** Session mount path, e.g. `/arc/home/user/`. */
   path?: string;
 }
@@ -43,10 +47,17 @@ function extractRootNodeUri(xmlText: string): string | null {
   return match?.[1] ?? null;
 }
 
-export function parseVOSpaceXML(xmlText: string): StorageData {
-  let size = 0;
-  let quota = 0;
-  let date = new Date().toISOString();
+function parseByteCount(value: string): number | null {
+  return /^\d+$/.test(value) ? Number(value) : null;
+}
+
+/** Returns null when the text is not a VOSpace node (e.g. a proxy's HTML page). */
+export function parseVOSpaceXML(xmlText: string): StorageData | null {
+  if (!/<vos:node[\s>]/.test(xmlText)) return null;
+
+  let size: number | null = null;
+  let quota: number | null = null;
+  let date: string | null = null;
 
   // Root properties always precede the children block per the VOSpace XML
   // schema. Slice off everything from the first `<vos:nodes>` onward so the
@@ -61,15 +72,15 @@ export function parseVOSpaceXML(xmlText: string): StorageData {
     const value = match[2].trim();
 
     if (uri.includes('vospace/core#length')) {
-      size = parseInt(value, 10) || 0;
+      size = parseByteCount(value);
     } else if (uri.includes('vospace/core#quota')) {
-      quota = parseInt(value, 10) || 0;
+      quota = parseByteCount(value) || null;
     } else if (uri.includes('vospace/core#date')) {
-      date = value;
+      date = value || null;
     }
   }
 
-  const usage = quota > 0 ? (size / quota) * 100 : 0;
+  const usage = size !== null && quota !== null ? (size / quota) * 100 : null;
   const rootUri = extractRootNodeUri(xmlText);
   const path = rootUri ? vosHomeUriToSessionPath(rootUri) ?? undefined : undefined;
   return { size, quota, date, usage, path };

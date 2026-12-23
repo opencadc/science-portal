@@ -52,6 +52,14 @@ export const GET = withErrorHandling(
 
     const xmlText = await response.text();
     const storageData = parseVOSpaceXML(xmlText);
+    if (!storageData) {
+      console.error('[Storage API] Response is not a VOSpace node:', { username });
+      return errorResponse(
+        'Failed to fetch storage data',
+        HTTP_STATUS.BAD_GATEWAY,
+        'Storage response is not a VOSpace node',
+      );
+    }
 
     // Return JSON response
     return NextResponse.json(storageData, {

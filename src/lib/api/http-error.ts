@@ -9,6 +9,19 @@
 export const MAX_UNTRUSTED_ERROR_CHARS = 8_192;
 export const MAX_ERROR_LINE_CHARS = 220;
 
+/** Failed portal API call. Carries the HTTP status so callers need not parse `message`. */
+export class PortalApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    /** Sanitized upstream line, safe to show as secondary text. */
+    readonly detail?: string,
+  ) {
+    super(message);
+    this.name = 'PortalApiError';
+  }
+}
+
 export function firstJavaErrorLine(raw: unknown): string | undefined {
   if (raw == null) return undefined;
   if (typeof raw === 'object' && !Array.isArray(raw)) {
@@ -46,9 +59,7 @@ export function firstJavaErrorLine(raw: unknown): string | undefined {
     if (line) return line;
   }
 
-  return sanitizeUntrustedLine(
-    text.replace(/<\?xml[\s\S]*?\?>/i, '').replace(/<[^>]+>/g, ' '),
-  );
+  return sanitizeUntrustedLine(text.replace(/<\?xml[\s\S]*?\?>/i, '').replace(/<[^>]+>/g, ' '));
 }
 
 export async function throwIfNotOk(response: Response, fallback: string): Promise<void> {
@@ -59,7 +70,7 @@ export async function throwIfNotOk(response: Response, fallback: string): Promis
 export async function errorFromPortalResponse(
   response: Response,
   fallback = 'Request failed',
-): Promise<Error> {
+): Promise<PortalApiError> {
   const text = capUntrusted(await response.text());
   const prefix = fallback.trim() || 'Request failed';
   let excerpt: unknown;
@@ -80,9 +91,13 @@ export async function errorFromPortalResponse(
 
   const javaLine = firstJavaErrorLine(excerpt);
   if (javaLine && javaLine !== prefix) {
-    return new Error(`${prefix}: ${javaLine} (${response.status})`);
+    return new PortalApiError(
+      `${prefix}: ${javaLine} (${response.status})`,
+      response.status,
+      javaLine,
+    );
   }
-  return new Error(`${prefix}: ${response.status}`);
+  return new PortalApiError(`${prefix}: ${response.status}`, response.status);
 }
 
 /** Clip untrusted upstream text before the BFF forwards it to the browser. */
@@ -145,7 +160,10 @@ function sanitizeUntrustedLine(value: string | undefined): string | undefined {
     /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u202A-\u202E\u2066-\u2069]/g,
     '',
   );
-  text = text.replace(/javascript:/gi, '').replace(/data:/gi, '').replace(/vbscript:/gi, '');
+  text = text
+    .replace(/javascript:/gi, '')
+    .replace(/data:/gi, '')
+    .replace(/vbscript:/gi, '');
   text = collapseWs(text.replace(/<[^>]*>/g, ' '));
   text = collapseWs(text.replace(/[<>]/g, ''));
   if (!text) return undefined;

@@ -1,23 +1,15 @@
-export interface StorageData {
-  /** Size in bytes of used storage */
-  size: number;
-  /** Quota in bytes for total storage */
-  quota: number;
-  /** Date string of last update */
-  date: string;
-  /** Usage percentage (0-100) */
-  usage: number;
-  /** Session mount path, e.g. `/arc/home/user/`. */
-  path?: string;
-}
+import type { PortalErrorDescription } from '@/lib/api/describe-error';
+import type { StorageData } from '@/lib/storage/parseVOSpaceXML';
 
 export interface UserStorageWidgetProps {
   title?: string;
   isLoading?: boolean;
   isFetching?: boolean;
   data?: StorageData | null;
-  /** Fetch error; shown in the storage popover / ring. Distinct from the empty state. */
-  errorMessage?: string;
+  /** Failed load. With `data` present, that data is shown as out of date. */
+  error?: PortalErrorDescription;
+  /** Adds "Try again" to the error notice. */
+  onRetry?: () => void;
   onRefresh?: () => void;
   showRefreshButton?: boolean;
   emptyMessage?: string;

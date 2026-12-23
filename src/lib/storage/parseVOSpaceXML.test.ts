@@ -69,7 +69,7 @@ describe('vosHomeUriToSessionPath', () => {
 
 describe('parseVOSpaceXML', () => {
   it('reads root size/quota/date when the XML has no children section (prod-like)', () => {
-    const result = parseVOSpaceXML(xmlNoChildren());
+    const result = parseVOSpaceXML(xmlNoChildren())!;
     expect(result.size).toBe(ROOT_LENGTH);
     expect(result.quota).toBe(QUOTA);
     expect(result.date).toBe('2026-05-22T12:34:56.000Z');
@@ -82,7 +82,7 @@ describe('parseVOSpaceXML', () => {
     // an unscoped global regex would iterate every `<vos:property>` in the
     // document and overwrite `size` with each child's length, leaving the
     // last child's `length` (9492 = 9.27 KiB) as the reported home size.
-    const result = parseVOSpaceXML(xmlWithChildren());
+    const result = parseVOSpaceXML(xmlWithChildren())!;
     expect(result.size).toBe(ROOT_LENGTH);
     expect(result.size).not.toBe(CHILD_LENGTH_LAST);
     expect(result.quota).toBe(QUOTA);
@@ -90,12 +90,26 @@ describe('parseVOSpaceXML', () => {
     expect(result.path).toBe('/cavern/home/szautkin');
   });
 
-  it('returns zeros when the XML has no length/quota properties', () => {
+  it('returns null values, not zeros, for properties the service left out', () => {
     const empty = '<?xml version="1.0"?><vos:node xmlns:vos="..."></vos:node>';
-    const result = parseVOSpaceXML(empty);
-    expect(result.size).toBe(0);
-    expect(result.quota).toBe(0);
-    expect(result.usage).toBe(0);
+    expect(parseVOSpaceXML(empty)).toMatchObject({
+      size: null,
+      quota: null,
+      usage: null,
+      date: null,
+    });
+  });
+
+  it('keeps a real size of 0 but treats a quota of 0 as not reported', () => {
+    const xml = xmlNoChildren()
+      .replace(String(ROOT_LENGTH), '0')
+      .replace(String(QUOTA), '0');
+    expect(parseVOSpaceXML(xml)).toMatchObject({ size: 0, quota: null, usage: null });
+  });
+
+  it('returns null for a body that is not a VOSpace node', () => {
+    expect(parseVOSpaceXML('<html><body>Sign in</body></html>')).toBeNull();
+    expect(parseVOSpaceXML('')).toBeNull();
   });
 });
 
