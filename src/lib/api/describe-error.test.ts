@@ -65,6 +65,12 @@ describe('describePortalError', () => {
     });
   });
 
+  it('does not suggest signing out first when one service answers 401', () => {
+    const result = describePortalError(api(401), { subject: 'home storage' });
+    expect(result?.title).toBe('The home storage service did not accept your sign-in');
+    expect(result?.advice).toMatch(/^Try again/);
+  });
+
   it('always has a title and advice, and shows the status without an upstream line', () => {
     for (const status of [400, 401, 403, 404, 429, 500, 504]) {
       const result = describePortalError(api(status), { subject: 'sessions' });

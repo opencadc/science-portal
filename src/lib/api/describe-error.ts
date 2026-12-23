@@ -66,8 +66,10 @@ function wording(
   switch (kind) {
     case 'unauthorized':
       return {
-        title: `Your sign-in was not accepted for ${subject}`,
-        advice: 'Sign out, then sign in again.',
+        // Other services may still accept the login, so signing out is not the first step.
+        title: `The ${subject} service did not accept your sign-in`,
+        advice:
+          'Try again in a few minutes. If this continues, sign out and back in, or contact support.',
       };
     case 'forbidden':
       return {
