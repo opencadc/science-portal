@@ -26,7 +26,7 @@ import {
 } from '@/lib/api/skaha';
 import { useAppStore } from '@/lib/stores';
 import { isLaunchPendingPlaceholder } from '@/lib/sessions/sessionQuota';
-import { retryUnlessAuthFailure } from '@/lib/query/query-result';
+import { retryTransientFailure } from '@/lib/query/query-result';
 
 /**
  * Query keys for sessions
@@ -51,7 +51,7 @@ export function usePlatformLoad(
     queryKey: sessionKeys.platformLoad(),
     queryFn: getPlatformLoad,
     enabled: isAuthenticated !== false,
-    retry: retryUnlessAuthFailure,
+    retry: retryTransientFailure,
     staleTime: 60 * 1000,
     ...options,
   });
@@ -78,7 +78,7 @@ export function useSessions(
     select: (sessions) => sessions.filter((s) => !isLaunchPendingPlaceholder(s)),
     // Only fetch if authenticated (default to true for backward compatibility)
     enabled: isAuthenticated !== false,
-    retry: retryUnlessAuthFailure,
+    retry: retryTransientFailure,
     // Refetch only while an *interactive* session is in a transitional state
     // (Pending). Headless batch jobs can sit Pending for hours and would
     // otherwise keep the loop alive forever. NOTE: don't use `connectUrl` as

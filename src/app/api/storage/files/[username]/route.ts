@@ -17,6 +17,7 @@ import {
 } from '@/app/api/lib/api-utils';
 import { serverApiConfig } from '@/app/api/lib/server-config';
 import { API_TIMEOUTS, HTTP_STATUS } from '@/app/api/lib/http-constants';
+import { storageFilesUrl } from '@/lib/upstream/storage';
 
 export interface StorageNode {
   name: string;
@@ -25,6 +26,8 @@ export interface StorageNode {
   size: number;
   lastModified: string;
 }
+
+const INVALID_PATH = 'Invalid path';
 
 /**
  * GET - List files and directories in a path
@@ -39,11 +42,12 @@ export const GET = withErrorHandling(
       return errorResponse('Username is required', HTTP_STATUS.BAD_REQUEST);
     }
 
+    const endpoint = storageFilesUrl(serverApiConfig.storage.baseUrl, username, path);
+    if (!endpoint) {
+      return errorResponse(INVALID_PATH, HTTP_STATUS.BAD_REQUEST);
+    }
+
     const authHeaders = await forwardAuthHeader(request);
-    const storageUrl = serverApiConfig.storage.baseUrl;
-    const endpoint = path
-      ? `${storageUrl}/users/${username}/files/${path}`
-      : `${storageUrl}/users/${username}/files`;
 
     const response = await fetchExternalApi(
       endpoint,
@@ -83,12 +87,16 @@ export const POST = withErrorHandling(
       return errorResponse('Path is required for file upload', HTTP_STATUS.BAD_REQUEST);
     }
 
+    const endpoint = storageFilesUrl(serverApiConfig.storage.baseUrl, username, path);
+    if (!endpoint) {
+      return errorResponse(INVALID_PATH, HTTP_STATUS.BAD_REQUEST);
+    }
+
     const formData = await request.formData();
     const authHeaders = await forwardAuthHeader(request);
-    const storageUrl = serverApiConfig.storage.baseUrl;
 
     const response = await fetchExternalApi(
-      `${storageUrl}/users/${username}/files/${path}`,
+      endpoint,
       {
         method: 'POST',
         headers: authHeaders,
@@ -122,11 +130,15 @@ export const DELETE = withErrorHandling(
       return errorResponse('Path is required for deletion', HTTP_STATUS.BAD_REQUEST);
     }
 
+    const endpoint = storageFilesUrl(serverApiConfig.storage.baseUrl, username, path);
+    if (!endpoint) {
+      return errorResponse(INVALID_PATH, HTTP_STATUS.BAD_REQUEST);
+    }
+
     const authHeaders = await forwardAuthHeader(request);
-    const storageUrl = serverApiConfig.storage.baseUrl;
 
     const response = await fetchExternalApi(
-      `${storageUrl}/users/${username}/files/${path}`,
+      endpoint,
       {
         method: 'DELETE',
         headers: authHeaders,
@@ -159,11 +171,15 @@ export const PUT = withErrorHandling(
       return errorResponse('Path is required for directory creation', HTTP_STATUS.BAD_REQUEST);
     }
 
+    const endpoint = storageFilesUrl(serverApiConfig.storage.baseUrl, username, path);
+    if (!endpoint) {
+      return errorResponse(INVALID_PATH, HTTP_STATUS.BAD_REQUEST);
+    }
+
     const authHeaders = await forwardAuthHeader(request);
-    const storageUrl = serverApiConfig.storage.baseUrl;
 
     const response = await fetchExternalApi(
-      `${storageUrl}/users/${username}/files/${path}`,
+      endpoint,
       {
         method: 'PUT',
         headers: {

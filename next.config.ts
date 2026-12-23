@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   compress: true,
   basePath: process.env.NEXT_PUBLIC_BASE_PATH || '',
+  // Type-check next/link hrefs against real app routes (ADR 0002). Build paths via src/lib/routes.ts.
+  typedRoutes: true,
   images: {
     unoptimized: true,
   },

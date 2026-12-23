@@ -13,6 +13,7 @@ import {
   forwardAuthHeader,
 } from '@/app/api/lib/api-utils';
 import { serverApiConfig } from '@/app/api/lib/server-config';
+import { storageUserUrl } from '@/lib/upstream/storage';
 import { API_TIMEOUTS, HTTP_STATUS } from '@/app/api/lib/http-constants';
 
 export interface UserStorageQuota {
@@ -32,10 +33,8 @@ export const GET = withErrorHandling(
     }
 
     const authHeaders = await forwardAuthHeader(request);
-    const storageUrl = serverApiConfig.storage.baseUrl;
-
     const response = await fetchExternalApi(
-      `${storageUrl}/users/${username}/quota`,
+      storageUserUrl(serverApiConfig.storage.baseUrl, username, 'quota'),
       {
         method: 'GET',
         headers: {

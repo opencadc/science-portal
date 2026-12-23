@@ -23,11 +23,13 @@ import {
   getAuthStatus as canfarGetAuthStatus,
   getUserDetails,
   checkPermission,
+  getSsoHandoffUrl,
   type User,
   type LoginCredentials,
   type AuthStatus,
 } from '@/lib/api/login';
 import { usePublicRuntimeConfig } from '@/lib/providers/PublicRuntimeConfigProvider';
+import { isCanfarHost } from '@/lib/sessions/skahaLinks';
 
 function useAuthBasePath(): string {
   const { basePath } = usePublicRuntimeConfig();
@@ -65,10 +67,12 @@ export function useAuthStatus(options?: Omit<UseQueryOptions<AuthStatus>, 'query
     ...options,
   });
 
-  // In OIDC mode, directly return NextAuth session state (no React Query)
+  // In OIDC mode, directly return NextAuth session state (no React Query).
+  // `update()` sets status to 'loading' but keeps the session. Reporting that as
+  // signed out would make useLogoutReset reload the page on every session check.
   if (!isCanfar) {
     const oidcAuthStatus: AuthStatus =
-      status === 'authenticated' && session?.user
+      status !== 'unauthenticated' && session?.user
         ? {
             authenticated: true,
             user: {
@@ -84,7 +88,7 @@ export function useAuthStatus(options?: Omit<UseQueryOptions<AuthStatus>, 'query
     // Return in React Query format for compatibility
     return {
       data: oidcAuthStatus,
-      isLoading: status === 'loading',
+      isLoading: status === 'loading' && !session,
       isError: false,
       error: null,
       refetch: () => Promise.resolve({ data: oidcAuthStatus }),
@@ -130,24 +134,46 @@ export function usePermission(
  * Login mutation
  * Automatically uses the correct auth method based on environment
  */
-export function useLogin(options?: UseMutationOptions<User, Error, LoginCredentials>) {
+export interface LoginResult {
+  user: User;
+  /**
+   * CANFAR mode only: access-service URL that sets `CADC_SSO` and lands back on
+   * the current page. The caller navigates to it after its own success handling.
+   * `null` in OIDC mode, when the portal is not on a `canfar.net` host, or when
+   * the hand-off could not be prepared.
+   */
+  ssoUrl: string | null;
+}
+
+export function useLogin(options?: UseMutationOptions<LoginResult, Error, LoginCredentials>) {
   const queryClient = useQueryClient();
   const { useCanfar: isCanfar } = usePublicRuntimeConfig();
   const callbackBase = useAuthBasePath();
 
   return useMutation({
-    mutationFn: async (credentials: LoginCredentials) => {
+    mutationFn: async (credentials: LoginCredentials): Promise<LoginResult> => {
       if (isCanfar) {
         // CANFAR auth
-        return canfarLogin(credentials);
+        const user = await canfarLogin(credentials);
+        let ssoUrl: string | null = null;
+        if (isCanfarHost(window.location.hostname)) {
+          try {
+            ssoUrl = await getSsoHandoffUrl(window.location.href);
+          } catch (error) {
+            // Login already succeeded with the Bearer token; SSO is a bonus.
+            console.warn('CADC_SSO hand-off skipped:', error);
+          }
+        }
+        return { user, ssoUrl };
       } else {
         // OIDC auth - redirect to NextAuth signin
         // Note: OIDC doesn't use username/password, but we'll trigger the flow
         await nextAuthSignIn('oidc', { callbackUrl: callbackBase });
         // Return a placeholder user as the actual auth happens via redirect
         return {
-          username: credentials.username,
-        } as User;
+          user: { username: credentials.username } as User,
+          ssoUrl: null,
+        };
       }
     },
     onSuccess: () => {

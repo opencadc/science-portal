@@ -1,22 +1,13 @@
 'use client';
 
 import React, { useCallback, useState } from 'react';
-import {
-  Typography,
-  Box,
-  Tooltip,
-  ButtonBase,
-  Popover,
-  IconButton,
-  Skeleton,
-} from '@mui/material';
-import {
-  MonitorOutlined as SessionsIcon,
-  Close as CloseIcon,
-  Refresh as RefreshIcon,
-} from '@mui/icons-material';
+import { Typography, Box, Tooltip, ButtonBase, Popover, IconButton, Skeleton } from '@mui/material';
+import SessionsIcon from '@mui/icons-material/MonitorOutlined';
+import CloseIcon from '@mui/icons-material/Close';
+import RefreshIcon from '@mui/icons-material/Refresh';
 import { useTheme } from '@mui/material/styles';
 import { UsageRing } from '@/app/components/UsageRing/UsageRing';
+import { WidgetErrorNotice } from '@/app/components/WidgetErrorNotice/WidgetErrorNotice';
 import { tokens } from '@/app/design-system/tokens';
 import {
   USAGE_RING_SIZE,
@@ -25,32 +16,36 @@ import {
   usageTrackColor,
 } from '@/app/design-system/usageMeter';
 import { MAX_INTERACTIVE_SESSIONS } from '@/lib/sessions/sessionQuota';
+import type { PortalErrorDescription } from '@/lib/api/describe-error';
 import type { SessionQuotaWidgetProps } from '@/app/types/SessionQuotaWidgetProps';
 
 const TITLE = 'Interactive Sessions Limit';
 
-function SessionQuotaPanel({
-  count,
+export function SessionQuotaPanel({
+  count: knownCount,
   max,
   isLoading,
   isFetching,
-  errorMessage,
+  error,
+  onRetry,
   onClose,
   onRefresh,
 }: {
-  count: number;
+  count?: number;
   max: number;
   isLoading: boolean;
   isFetching: boolean;
-  errorMessage?: string;
+  error?: PortalErrorDescription;
+  onRetry?: () => void;
   onClose: () => void;
   onRefresh?: () => void;
 }) {
   const theme = useTheme();
+  const count = knownCount ?? 0;
   const usage = max > 0 ? clampUsagePct((count / max) * 100) : 0;
   const usedColor = usageFillColor(usage, theme);
   const trackColor = usageTrackColor(theme);
-  const showError = Boolean(errorMessage) && count === 0 && !isLoading;
+  const showError = Boolean(error) && !isLoading;
 
   return (
     <Box sx={{ width: '100%', maxWidth: 320, p: 2 }}>
@@ -91,11 +86,16 @@ function SessionQuotaPanel({
         </Box>
       </Box>
 
-      {showError ? (
-        <Typography variant="body2" color="error">
-          {errorMessage}
-        </Typography>
-      ) : (
+      {error && showError && (
+        <WidgetErrorNotice
+          error={error}
+          hasStaleData={knownCount !== undefined}
+          isRetrying={isFetching}
+          onRetry={onRetry}
+        />
+      )}
+
+      {showError && knownCount === undefined ? null : (
         <>
           <Box sx={{ mb: 1.25 }}>
             {isLoading ? (
@@ -135,7 +135,9 @@ function SessionQuotaPanel({
             )}
           </Box>
 
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+          <Box
+            sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}
+          >
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
               {[
                 { key: 'used', label: 'Used', color: usedColor },
@@ -170,25 +172,28 @@ function SessionQuotaPanel({
 }
 
 export function SessionQuotaWidgetImpl({
-  count,
+  count: knownCount,
   max = MAX_INTERACTIVE_SESSIONS,
   isLoading = false,
   isFetching = false,
-  errorMessage,
+  error,
+  onRetry,
   onRefresh,
 }: SessionQuotaWidgetProps) {
   const theme = useTheme();
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const open = Boolean(anchorEl);
+  const count = knownCount ?? 0;
   const usage = max > 0 ? clampUsagePct((count / max) * 100) : 0;
-  const unavailable = Boolean(errorMessage) && count === 0 && !isLoading;
-  const usedColor = unavailable ? theme.palette.error.main : usageFillColor(usage, theme);
+  const usedColor = usageFillColor(usage, theme);
   const trackColor = usageTrackColor(theme);
-  const ariaLabel = unavailable
-    ? `${TITLE} unavailable. ${errorMessage}`
-    : isLoading
-      ? `${TITLE}, loading`
+  const ariaLabel = isLoading
+    ? `${TITLE}, loading`
+    : error
+      ? `${TITLE} unavailable. ${error.title}. Show details.`
       : `${TITLE}, ${count} of ${max}. Show details.`;
+  const tooltip =
+    error && !isLoading ? `${TITLE} unavailable: ${error.title}` : `${TITLE} — click for details`;
 
   const handleClose = useCallback(() => {
     setAnchorEl(null);
@@ -200,7 +205,7 @@ export function SessionQuotaWidgetImpl({
 
   return (
     <Box sx={{ display: 'inline-flex' }}>
-      <Tooltip title={open ? '' : `${TITLE} — click for details`} disableHoverListener={open}>
+      <Tooltip title={open ? '' : tooltip} disableHoverListener={open}>
         <ButtonBase
           onClick={handleToggle}
           aria-label={ariaLabel}
@@ -229,8 +234,9 @@ export function SessionQuotaWidgetImpl({
           }}
         >
           <UsageRing
-            usage={unavailable ? 0 : usage}
+            usage={usage}
             isLoading={isLoading}
+            hasError={Boolean(error)}
             usedColor={usedColor}
             trackColor={trackColor}
             icon={<SessionsIcon />}
@@ -251,11 +257,12 @@ export function SessionQuotaWidgetImpl({
         }}
       >
         <SessionQuotaPanel
-          count={unavailable ? 0 : count}
+          count={knownCount}
           max={max}
           isLoading={isLoading}
           isFetching={isFetching}
-          errorMessage={errorMessage}
+          error={error}
+          onRetry={onRetry}
           onClose={handleClose}
           onRefresh={onRefresh}
         />

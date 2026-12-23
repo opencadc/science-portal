@@ -1,7 +1,12 @@
 import NextAuth from 'next-auth';
 import type { NextAuthConfig } from 'next-auth';
 import { clockTolerance } from 'oauth4webapi';
-import { getOIDCConfig, getOidcIssuerPathUrl, isOIDCAuth } from '@/lib/config/auth-config';
+import {
+  getOIDCConfig,
+  getOidcIssuerPathUrl,
+  getOidcOpenIdConfigurationUrl,
+  isOIDCAuth,
+} from '@/lib/config/auth-config';
 import { authPagesFromAppBasePath, getNormalizedAppBasePath } from '@/lib/config/auth-base-path';
 import { getProcessEnv } from '@/lib/config/safe-process-env';
 
@@ -17,6 +22,8 @@ interface TokenWithRefresh {
   accessToken?: string;
   refreshToken?: string;
   accessTokenExpires?: number;
+  /** When a rejected token was last renewed early; limits forced refreshes. */
+  forcedRefreshAt?: number;
   user?: Record<string, unknown>;
   error?: string;
   [key: string]: unknown; // Index signature for JWT compatibility
@@ -28,6 +35,11 @@ interface TokenWithRefresh {
  * Documented in `.env.example` and `helm/DEPLOYMENT-MODES.md`.
  */
 const DEFAULT_ACCESS_TOKEN_REFRESH_MARGIN_MS = 5 * 60 * 1000;
+
+/** Minimum time between forced refreshes, so a service that rejects every token can't cause a loop. */
+const FORCED_REFRESH_COOLDOWN_MS = 5 * 60 * 1000;
+
+const DISCOVERY_TIMEOUT_MS = 5000;
 
 /**
  * oauth4webapi default is 30s. SKA IAM (and other IdPs) can issue id_tokens whose
@@ -116,7 +128,7 @@ const authConfig: NextAuthConfig = {
 
       return true;
     },
-    async jwt({ token, user, account }) {
+    async jwt({ token, user, account, trigger, session }) {
       // Initial sign in
       if (account && user) {
         return {
@@ -130,7 +142,10 @@ const authConfig: NextAuthConfig = {
 
       // Return previous token if still valid (including proactive margin before expiry)
       if (isAccessTokenStillValid(token)) {
-        return token;
+        // The client asks for this after an upstream rejected an unexpired token.
+        return trigger === 'update' && session?.forceRefresh === true
+          ? forceRefreshAccessToken(token)
+          : token;
       }
 
       return refreshAccessToken(token);
@@ -232,13 +247,54 @@ async function refreshAccessToken(token: TokenWithRefresh): Promise<TokenWithRef
   return inflight;
 }
 
+/**
+ * Replace a token that has not expired but was rejected upstream.
+ *
+ * A 401 from one service does not mean the login is over: other services may
+ * still accept the current token. So a failed early refresh, even one the IdP
+ * rejects, keeps that token and never ends the session. The normal refresh near
+ * expiry decides that.
+ */
+async function forceRefreshAccessToken(token: TokenWithRefresh): Promise<TokenWithRefresh> {
+  const lastForced = token.forcedRefreshAt ?? 0;
+  if (!token.refreshToken || Date.now() - lastForced < FORCED_REFRESH_COOLDOWN_MS) {
+    return token;
+  }
+
+  const refreshed = await refreshAccessToken(token);
+  const result = refreshed.accessToken && !refreshed.error ? refreshed : token;
+  return { ...result, forcedRefreshAt: Date.now() };
+}
+
+const tokenEndpoints = new Map<string, string>();
+
+/** Token endpoint from the IdP's discovery document, or `{issuer}/token` if that is unavailable. */
+async function getTokenEndpoint(issuer: string): Promise<string> {
+  const cached = tokenEndpoints.get(issuer);
+  if (cached) return cached;
+
+  try {
+    const response = await fetch(getOidcOpenIdConfigurationUrl(issuer), {
+      signal: AbortSignal.timeout(DISCOVERY_TIMEOUT_MS),
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const { token_endpoint: endpoint } = await response.json();
+    if (typeof endpoint !== 'string') throw new Error('no token_endpoint');
+    tokenEndpoints.set(issuer, endpoint);
+    return endpoint;
+  } catch (error) {
+    console.warn('OIDC discovery failed; using the default token endpoint:', error);
+    return getOidcIssuerPathUrl(issuer, 'token');
+  }
+}
+
 async function doRefreshAccessToken(
   token: TokenWithRefresh,
   refreshToken: string,
 ): Promise<TokenWithRefresh> {
   try {
     const oidcConfig = getOIDCConfig();
-    const url = getOidcIssuerPathUrl(oidcConfig.issuer, 'token');
+    const url = await getTokenEndpoint(oidcConfig.issuer);
 
     const response = await fetch(url, {
       method: 'POST',

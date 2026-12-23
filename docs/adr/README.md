@@ -16,6 +16,7 @@ Each ADR follows a structured format:
 | ADR | Title | Status |
 |-----|-------|--------|
 | [0001](./0001-client-state-management.md) | Client State Management with Zustand | Proposed |
+| [0002](./0002-routing-foundation.md) | Routing Foundation on the Next.js App Router | Proposed |
 
 ## Related guides
 

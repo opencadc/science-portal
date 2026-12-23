@@ -9,6 +9,7 @@ import { useAuthStatus } from '@/lib/hooks/useAuth';
 import { usePublicRuntimeConfig } from '@/lib/providers/PublicRuntimeConfigProvider';
 import { useLogoutReset } from '@/lib/hooks/useLogoutReset';
 import { applyServiceNavUrlsToAppBarLinks } from '@/lib/config/apply-service-nav-urls';
+import { routes } from '@/lib/routes';
 
 interface PortalLayoutProps {
   children: React.ReactNode;
@@ -16,7 +17,8 @@ interface PortalLayoutProps {
 
 /**
  * Shared portal chrome: app bar, auth-gated logout reset, page shell.
- * Mounted from root layout so all routes inherit the same client UI foundation.
+ * Mounted from `app/(portal)/layout.tsx` (and the root `not-found`), so every portal
+ * page shares the same client UI foundation.
  */
 export function PortalLayout({ children }: PortalLayoutProps) {
   const { useCanfar, serviceUrls } = usePublicRuntimeConfig();
@@ -46,7 +48,7 @@ export function PortalLayout({ children }: PortalLayoutProps) {
         position="sticky"
         elevation={0}
         wordmark={isOIDCMode ? 'Science Portal' : undefined}
-        logoHref="/"
+        logoHref={routes.home()}
         logo={isOIDCMode ? <SRCNetLogo /> : <CanfarLogo alt="" />}
         links={isOIDCMode ? [] : canfarAppBarLinks}
         accountButton={<ThemeToggle />}

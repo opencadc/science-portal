@@ -7,6 +7,7 @@
 
 import { getAuthHeader } from '@/lib/auth/token-storage';
 import { throwIfNotOk } from '@/lib/api/http-error';
+import type { StorageData } from '@/lib/storage/parseVOSpaceXML';
 import { buildApiRoutes } from '@/lib/config/api';
 import { getRuntimeBasePath } from '@/lib/config/runtime-public-snapshot';
 
@@ -31,14 +32,7 @@ export interface StorageNode {
 }
 
 /** Parsed VOSpace home summary (used / quota / mtime). */
-export interface UserStorageSummary {
-  size: number;
-  quota: number;
-  date: string;
-  usage: number;
-  /** Session mount path, e.g. `/arc/home/user/`. */
-  path?: string;
-}
+export type UserStorageSummary = StorageData;
 
 /**
  * Get user storage quota information

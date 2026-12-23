@@ -105,7 +105,7 @@ SRC hosts are documented as accepting **SKA IAM** tokens. CANFAR hosts accept **
 | Component / hook | Path | Role |
 |------------------|------|------|
 | `AuthProvider` | `src/app/providers/AuthProvider.tsx` | `SessionProvider` (`refetchInterval` 300s), `OIDCRefreshErrorRecovery`, `OIDCFetch401Listener` |
-| `useAuthStatus` | `src/lib/hooks/useAuth.ts` | **The UI’s “logged in” bit.** OIDC: derived from `useSession()` (no `session.error` / token check). CANFAR: React Query → `GET /api/auth/status` |
+| `useAuthStatus` | `src/lib/hooks/useAuth.ts` | **The UI’s “logged in” bit.** OIDC: derived from `useSession()` (no `session.error` / token check); a session check in progress still counts as logged in. CANFAR: React Query → `GET /api/auth/status` |
 | `useLogin` / `useLogout` / `useOIDCLogin` | same | Mode-aware mutations |
 | `useAuthModeSync` | same | Writes `localStorage.AUTH_MODE` (debug only; not a source of truth) |
 | `AppBarWithAuth` | `src/app/components/AppBarWithAuth/AppBarWithAuth.tsx` | Login modal (CANFAR), OIDC redirect, logout, display name |
@@ -135,6 +135,7 @@ SRC hosts are documented as accepting **SKA IAM** tokens. CANFAR hosts accept **
 | `status/route.ts` | `src/app/api/auth/status/route.ts` | OIDC: `auth()`. CANFAR: whoami. Maps 401/403 → `{ authenticated: false }` |
 | `login/route.ts` | `src/app/api/auth/login/route.ts` | CANFAR form login; copies `Set-Cookie` |
 | `forwardAuthHeader` | `src/app/api/lib/api-utils.ts` | Mode-aware credential to upstream |
+| `requireUpstreamAuth` | same | `forwardAuthHeader`, or `null` when the caller sent no credentials (route answers 401) |
 | `forwardCookies` | same | Raw `Cookie` header |
 | `fetchExternalApi` | same | Upstream fetch; OIDC `credentials: 'omit'` |
 | `auth-middleware.ts` | `src/app/api/lib/auth-middleware.ts` | `requireAuth` / `checkAuthentication` — **unused by any route** |
@@ -249,7 +250,10 @@ LoginModal
   → BFF form-posts LOGIN_API/login
   → body = base64 token; Set-Cookie: CADC_SSO (Domain=.canfar.net)
   → copyCookies() + JSON { user, token }
-  → saveToken(localStorage) + saveCredentials(sessionStorage) for certs
+  → saveToken(localStorage)
+  → portal on *.canfar.net? POST /api/auth/sso-url { targetURL: current page }   (other hosts or failure → skip, login still succeeds)
+  → saveCredentials(sessionStorage) for certs
+  → ssoUrl? window.location.assign(ssoUrl) → /access/sso 303 hops set CADC_SSO → back on the page (reload)
   → invalidate authKeys.status()
   → GET /api/auth/status → LOGIN_API/whoami (Cookie + Bearer)
   → widgets enable
@@ -294,11 +298,20 @@ Runs on every `auth()` / session read when `Date.now() >= accessTokenExpires - m
 | Success | new | rotated or kept | cleared | pass | still logged in | Bearer OK |
 | **Transient** (5xx / network) | **cleared** | kept | **unset** | **pass** | **logged in** | **no Bearer → 401** |
 | **Terminal** (4xx / no refresh token) | cleared | leftover | `RefreshAccessTokenError` | **401** | logged in until poll/`update()` | 401 |
+| **Forced**, IdP unavailable or no refresh token | kept | kept | unset | pass | logged in | rejected token is sent again → 401 |
 | In-flight dedupe | per-process `Map` keyed by refresh token | | | | | |
 
 SKA IAM **rotates** refresh tokens. Two parallel refreshes with the same token → second `invalid_grant` → terminal logout. Mutex is **per Node process**. Replica count > 1 without sticky sessions on `__Secure-authjs.session-token` races the IdP.
 
-`OIDCFetch401Listener` patches `window.fetch` (not XHR). On portal `/api/*` 401 excluding `/api/auth/*`, it calls `useSession().update()` so recovery does not wait 5 minutes.
+`OIDCFetch401Listener` patches `window.fetch` (not XHR). On a portal `/api/*` 401 excluding `/api/auth/*`, it renews the access token instead of waiting for the 5-minute poll (`src/lib/auth/unauthorized-recovery.ts`):
+
+1. Wait (up to 5 s) for the other running portal requests. The middleware re-sends the session cookie on each response, so a slow one could restore the old tokens.
+2. Call `useSession().update({ forceRefresh: true })`. The `jwt` callback then refreshes even an unexpired token, at most once per 5 minutes (`forcedRefreshAt`). This covers an IdP redeployed with new signing keys.
+3. New token → refetch the failed queries. Early refresh rejected or IdP down → keep the current token and stay signed in; the failed panel shows its error. Only a rejected refresh at normal expiry sets `RefreshAccessTokenError` and signs out. No session left → reload, which shows the sign-in prompt.
+
+Each token is tried once. If one service still answers 401 to the renewed token, its error stays on screen and the user stays signed in.
+
+The refresh request goes to the `token_endpoint` from the issuer's discovery document, falling back to `{issuer}/token`. Issuer paths such as `/dex` are kept.
 
 ### E. Logout
 
@@ -307,6 +320,25 @@ SKA IAM **rotates** refresh tokens. Two parallel refreshes with the same token �
 | CANFAR | Clear local token; navigate to CANFAR `/access/logout?target=…` (clears `.canfar.net` cookie) |
 | OIDC | `clearAuth()` + `signOut({ callbackUrl: basePath })` |
 | Either | `useLogoutReset`: Zustand reset, drop non-auth queries, full page reload |
+
+### F. `CADC_SSO` hand-off via `/access/sso` (CANFAR only)
+
+`/ac/login` returns a token but never sets `CADC_SSO`. The portal runs the access-service hand-off in two places, both CANFAR mode only:
+
+1. **After login** (`useLogin` CANFAR branch → `AppBarWithAuth`): `targetURL` is the current portal page; the tab navigates through the hops and reloads on the portal with cookies set for every host in `SSO_SERVERS`. Only runs when the portal itself is on a `canfar.net` host (`isCanfarHost`); elsewhere (localhost, other domains) the cookie could not reach the portal anyway. If the POST fails, login completes without the hand-off. The hand-off is complementary: the Bearer token from `/ac/login` is always saved first, and CANFAR-mode BFF calls forward both the Bearer header and `CADC_SSO`, so either one authenticates the user.
+2. **"Open in Skaha"** on the events/logs modals and `/sessions/{id}/events|logs` pages: fallback for logins that predate the hand-off or cookies that expired (JS cannot see the `HttpOnly` cookie). Flow:
+
+```
+click → window.open('') (sync, beats popup blockers)
+  → POST /api/auth/sso-url { targetURL: <skaha session URL> } + Bearer (localStorage)
+  → BFF checks targetURL is under SKAHA_API /v1/session/ (or, for login, on the request's Origin)
+  → BFF POST ACCESS_API/sso  cookieValue=<token>&targetURL=<skaha URL>   (redirect: manual)
+  → 200 body = relative /access/sso?cookieValue=…&referer=…&sites=…
+  → { url } → new tab navigates to it
+  → each 303 hop sets CADC_SSO (Domain = host minus first label) → final Location = Skaha URL
+```
+
+The 303 chain must be a browser navigation; a server-side fetch would keep the cookies. A 401 on any `GET /access/sso` hop means the token failed that host's signature check (expired). The token appears in the new tab's history as `cookieValue` — inherent to the access-service contract. OIDC mode replaces "Open in Skaha" with "Open raw events/logs" (SKA IAM tokens cannot become `CADC_SSO`): it opens the portal's `/api/sessions/{id}/events|logs`, which adds the Bearer token server-side from the NextAuth session. Copy uses that same portal API URL, because a browser tab cannot send the Skaha Bearer token.
 
 ---
 
@@ -322,8 +354,9 @@ SKA IAM **rotates** refresh tokens. Two parallel refreshes with the same token �
 | `/api/auth/session` | GET, POST | OIDC: handlers. CANFAR GET: FC | CANFAR: `LOGIN_API/whoami` | CANFAR non-OK → **200 `null`** |
 | `/api/auth/status` | GET | OIDC: `auth()`. CANFAR: FAH | CANFAR: `LOGIN_API/whoami` | CANFAR 401/403 → **200 `{authenticated:false}`** |
 | `/api/auth/login` | POST | FC | `LOGIN_API/login` | Pass-through |
-| `/api/auth/user/[username]` | GET | **FC only** | `LOGIN_API/users/{username}` | Pass-through |
-| `/api/auth/permissions` | GET | **FC only** | `LOGIN_API/permissions/…` | 403/404 → **200 `{granted:false}`**; 401 pass-through |
+| `/api/auth/sso-url` | POST | Bearer (CANFAR only; 404 in OIDC) | `ACCESS_API/sso` | Pass-through |
+| `/api/auth/user/[username]` | GET | FAH; no credentials → **401** (no upstream call) | `LOGIN_API/users/{username}` | Pass-through |
+| `/api/auth/permissions` | GET | FAH; no credentials → **401** (no upstream call) | `LOGIN_API/permissions/…` | 403/404 → **200 `{granted:false}`**; 401 pass-through |
 | `/api/auth/register` | POST | none | `REGISTRATION_URL` | Pass-through |
 | `/api/auth/reset-password` | POST | none | `PASSWORD_RESET_URL` | Pass-through |
 
@@ -498,7 +531,7 @@ Align with [state-management.md](./state-management.md). Additional auth rules:
 10. **`session.accessToken` exposed to the browser.**
 11. **Legacy `oidc-client.ts` + debug session route** — confusion and leakage.
 12. **403 not in the recovery path** — retries and no sign-out (correct for real ACL 403; bad if 403 is used as “no cookie”).
-13. **Zero tests** for `forwardAuthHeader`, refresh terminal/transient, middleware, `useAuthStatus`, or 401 listener.
+13. **Thin tests** for the middleware handler, non-forced transient refresh and the OIDC branch of `forwardAuthHeader`.
 14. **`copyCookies` / single `set-cookie`** — fragile CANFAR SSO seeding.
 15. **Dependency patches** required for `basePath` OAuth.
 
@@ -675,3 +708,4 @@ Existing tests cover Zustand auth **modals**, session quota math, VOSpace XML, i
 | Date | Change |
 |------|--------|
 | 2026-09-04 | Initial review from codebase (login-success vs later 401/403) |
+| 2026-12-07 | Workflow F: `/access/sso` hand-off after CANFAR login and for opening Skaha events/logs directly (CADC-16309) |

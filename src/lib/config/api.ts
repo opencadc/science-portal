@@ -7,6 +7,8 @@
  * `PublicRuntimeConfigProvider` / `useApiRoutes()`.
  */
 
+const seg = encodeURIComponent;
+
 export function buildApiRoutes(basePath: string) {
   const prefix = basePath || '';
   return {
@@ -15,24 +17,24 @@ export function buildApiRoutes(basePath: string) {
       // logout is handled by a redirect to the CANFAR access service (see
       // `logout()` in src/lib/api/login.ts); no BFF route for it.
       status: `${prefix}/api/auth/status`,
-      user: (username: string) => `${prefix}/api/auth/user/${username}`,
+      user: (username: string) => `${prefix}/api/auth/user/${seg(username)}`,
       permissions: `${prefix}/api/auth/permissions`,
     },
     sessions: {
       list: `${prefix}/api/sessions`,
-      detail: (id: string) => `${prefix}/api/sessions/${id}`,
+      detail: (id: string) => `${prefix}/api/sessions/${seg(id)}`,
       launch: `${prefix}/api/sessions`,
-      delete: (id: string) => `${prefix}/api/sessions/${id}`,
-      renew: (id: string) => `${prefix}/api/sessions/${id}/renew`,
-      logs: (id: string) => `${prefix}/api/sessions/${id}/logs`,
-      events: (id: string) => `${prefix}/api/sessions/${id}/events`,
+      delete: (id: string) => `${prefix}/api/sessions/${seg(id)}`,
+      renew: (id: string) => `${prefix}/api/sessions/${seg(id)}/renew`,
+      logs: (id: string) => `${prefix}/api/sessions/${seg(id)}/logs`,
+      events: (id: string) => `${prefix}/api/sessions/${seg(id)}/events`,
       platformLoad: `${prefix}/api/sessions/platform-load`,
       images: `${prefix}/api/sessions/images`,
     },
     storage: {
-      quota: (username: string) => `${prefix}/api/storage/quota/${username}`,
-      files: (username: string) => `${prefix}/api/storage/files/${username}`,
-      raw: (username: string) => `${prefix}/api/storage/raw/${username}`,
+      quota: (username: string) => `${prefix}/api/storage/quota/${seg(username)}`,
+      files: (username: string) => `${prefix}/api/storage/files/${seg(username)}`,
+      raw: (username: string) => `${prefix}/api/storage/raw/${seg(username)}`,
     },
   } as const;
 }

@@ -11,7 +11,8 @@ import {
   errorResponse,
   successResponse,
   fetchExternalApi,
-  forwardCookies,
+  requireUpstreamAuth,
+  unauthorized,
   validateMethod,
   methodNotAllowed,
 } from '@/app/api/lib/api-utils';
@@ -56,14 +57,19 @@ export const GET = withErrorHandling(async (request: NextRequest) => {
     );
   }
 
-  const cookies = forwardCookies(request);
+  // Forward the caller's credentials (Bearer/CADC_SSO in CANFAR, the OIDC access
+  // token in OIDC) — never the raw Cookie header, which holds the NextAuth session.
+  const authHeaders = await requireUpstreamAuth(request);
+  if (!authHeaders) {
+    return unauthorized();
+  }
 
   const response = await fetchExternalApi(
     `${serverApiConfig.login.baseUrl}/permissions/${encodeURIComponent(username)}?resource=${encodeURIComponent(resource)}&permission=${permission}`,
     {
       method: 'GET',
       headers: {
-        ...cookies,
+        ...authHeaders,
         Accept: 'application/json',
       },
     },

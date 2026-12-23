@@ -62,20 +62,29 @@ export function normalizeOidcIssuerUrl(issuer: string): string {
 }
 
 /**
+ * Resolve a path under the issuer. The base needs a trailing slash: without it,
+ * `new URL('token', 'https://host/dex')` drops the issuer path (`https://host/token`).
+ */
+function resolveUnderIssuer(issuer: string, path: string): string {
+  const base = normalizeOidcIssuerUrl(issuer);
+  return new URL(path, base.endsWith('/') ? base : `${base}/`).href;
+}
+
+/**
  * OpenID configuration URL. Resolves `.well-known/openid-configuration` against a
  * normalized issuer so path joins match what we pass to NextAuth / oauth4webapi even
  * if `issuer` is passed through unnormalized (e.g. `https://host//`).
  */
 export function getOidcOpenIdConfigurationUrl(issuer: string): string {
-  return new URL('.well-known/openid-configuration', normalizeOidcIssuerUrl(issuer)).href;
+  return resolveUnderIssuer(issuer, '.well-known/openid-configuration');
 }
 
 /**
- * Join a path segment (e.g. `token`) relative to the issuer root. Normalizes `issuer`
+ * Join a path segment (e.g. `token`) relative to the issuer, keeping any issuer path. Normalizes `issuer`
  * first (same as `getOIDCConfig().issuer` / NextAuth).
  */
 export function getOidcIssuerPathUrl(issuer: string, pathSegment: string): string {
-  return new URL(pathSegment, normalizeOidcIssuerUrl(issuer)).href;
+  return resolveUnderIssuer(issuer, pathSegment);
 }
 
 /**

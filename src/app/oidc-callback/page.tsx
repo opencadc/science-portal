@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { Box, CircularProgress, Typography } from '@mui/material';
+import { routes } from '@/lib/routes';
 
 /**
  * OIDC Callback Page
@@ -21,7 +22,7 @@ export default function OIDCCallbackPage() {
 
   useEffect(() => {
     if (status === 'loading') return;
-    router.push('/');
+    router.push(routes.home());
   }, [status, router]);
 
   return (

@@ -236,7 +236,7 @@ export async function getPlatformLoad(): Promise<PlatformLoad> {
  */
 export async function getSession(sessionId: string): Promise<Session> {
   const authHeaders = getAuthHeader();
-  const response = await fetch(`${sessionsApiRoot()}/${sessionId}`, {
+  const response = await fetch(`${sessionsApiRoot()}/${encodeURIComponent(sessionId)}`, {
     method: 'GET',
     headers: { Accept: 'application/json', ...authHeaders },
     credentials: 'include',
@@ -297,7 +297,7 @@ export async function launchSession(params: SessionLaunchParams): Promise<Sessio
  */
 export async function deleteSession(sessionId: string): Promise<void> {
   const authHeaders = getAuthHeader();
-  const response = await fetch(`${sessionsApiRoot()}/${sessionId}`, {
+  const response = await fetch(`${sessionsApiRoot()}/${encodeURIComponent(sessionId)}`, {
     method: 'DELETE',
     headers: { Accept: 'application/json', ...authHeaders },
     credentials: 'include',
@@ -359,7 +359,7 @@ export async function getContext(): Promise<ContextResponse> {
  */
 export async function getSessionLogs(sessionId: string): Promise<string> {
   const authHeaders = getAuthHeader();
-  const response = await fetch(`${sessionsApiRoot()}/${sessionId}/logs`, {
+  const response = await fetch(`${sessionsApiRoot()}/${encodeURIComponent(sessionId)}/logs`, {
     method: 'GET',
     headers: { Accept: 'text/plain', ...authHeaders },
     credentials: 'include',
@@ -375,7 +375,7 @@ export async function getSessionLogs(sessionId: string): Promise<string> {
  */
 export async function getSessionEvents(sessionId: string): Promise<string> {
   const authHeaders = getAuthHeader();
-  const response = await fetch(`${sessionsApiRoot()}/${sessionId}/events`, {
+  const response = await fetch(`${sessionsApiRoot()}/${encodeURIComponent(sessionId)}/events`, {
     method: 'GET',
     headers: { Accept: 'text/plain', ...authHeaders },
     credentials: 'include',
@@ -394,7 +394,7 @@ export async function getSessionEvents(sessionId: string): Promise<string> {
  */
 export async function renewSession(sessionId: string): Promise<Session> {
   const authHeaders = getAuthHeader();
-  const response = await fetch(`${sessionsApiRoot()}/${sessionId}/renew`, {
+  const response = await fetch(`${sessionsApiRoot()}/${encodeURIComponent(sessionId)}/renew`, {
     method: 'POST',
     headers: {
       Accept: 'application/json',

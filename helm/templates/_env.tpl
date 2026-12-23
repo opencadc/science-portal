@@ -35,6 +35,10 @@ skipNames: map of env var names already set in .Values.env (those win; chart ski
 - name: SKAHA_API
   value: {{ .skaha | quote }}
 {{- end }}
+{{- if and .access (not (hasKey $skip "ACCESS_API")) }}
+- name: ACCESS_API
+  value: {{ .access | quote }}
+{{- end }}
 {{- if and .srcSkaha (not (hasKey $skip "SRC_SKAHA_API")) }}
 - name: SRC_SKAHA_API
   value: {{ .srcSkaha | quote }}
