@@ -105,7 +105,7 @@ SRC hosts are documented as accepting **SKA IAM** tokens. CANFAR hosts accept **
 | Component / hook | Path | Role |
 |------------------|------|------|
 | `AuthProvider` | `src/app/providers/AuthProvider.tsx` | `SessionProvider` (`refetchInterval` 300s), `OIDCRefreshErrorRecovery`, `OIDCFetch401Listener` |
-| `useAuthStatus` | `src/lib/hooks/useAuth.ts` | **The UI’s “logged in” bit.** OIDC: derived from `useSession()` (no `session.error` / token check). CANFAR: React Query → `GET /api/auth/status` |
+| `useAuthStatus` | `src/lib/hooks/useAuth.ts` | **The UI’s “logged in” bit.** OIDC: derived from `useSession()` (no `session.error` / token check); a session check in progress still counts as logged in. CANFAR: React Query → `GET /api/auth/status` |
 | `useLogin` / `useLogout` / `useOIDCLogin` | same | Mode-aware mutations |
 | `useAuthModeSync` | same | Writes `localStorage.AUTH_MODE` (debug only; not a source of truth) |
 | `AppBarWithAuth` | `src/app/components/AppBarWithAuth/AppBarWithAuth.tsx` | Login modal (CANFAR), OIDC redirect, logout, display name |
@@ -298,11 +298,20 @@ Runs on every `auth()` / session read when `Date.now() >= accessTokenExpires - m
 | Success | new | rotated or kept | cleared | pass | still logged in | Bearer OK |
 | **Transient** (5xx / network) | **cleared** | kept | **unset** | **pass** | **logged in** | **no Bearer → 401** |
 | **Terminal** (4xx / no refresh token) | cleared | leftover | `RefreshAccessTokenError` | **401** | logged in until poll/`update()` | 401 |
+| **Forced**, IdP unavailable or no refresh token | kept | kept | unset | pass | logged in | rejected token is sent again → 401 |
 | In-flight dedupe | per-process `Map` keyed by refresh token | | | | | |
 
 SKA IAM **rotates** refresh tokens. Two parallel refreshes with the same token → second `invalid_grant` → terminal logout. Mutex is **per Node process**. Replica count > 1 without sticky sessions on `__Secure-authjs.session-token` races the IdP.
 
-`OIDCFetch401Listener` patches `window.fetch` (not XHR). On portal `/api/*` 401 excluding `/api/auth/*`, it calls `useSession().update()` so recovery does not wait 5 minutes.
+`OIDCFetch401Listener` patches `window.fetch` (not XHR). On a portal `/api/*` 401 excluding `/api/auth/*`, it renews the access token instead of waiting for the 5-minute poll (`src/lib/auth/unauthorized-recovery.ts`):
+
+1. Wait (up to 5 s) for the other running portal requests. The middleware re-sends the session cookie on each response, so a slow one could restore the old tokens.
+2. Call `useSession().update({ forceRefresh: true })`. The `jwt` callback then refreshes even an unexpired token, at most once per 5 minutes (`forcedRefreshAt`). This covers an IdP redeployed with new signing keys.
+3. New token → refetch the failed queries. Early refresh rejected or IdP down → keep the current token and stay signed in; the failed panel shows its error. Only a rejected refresh at normal expiry sets `RefreshAccessTokenError` and signs out. No session left → reload, which shows the sign-in prompt.
+
+Each token is tried once. If one service still answers 401 to the renewed token, its error stays on screen and the user stays signed in.
+
+The refresh request goes to the `token_endpoint` from the issuer's discovery document, falling back to `{issuer}/token`. Issuer paths such as `/dex` are kept.
 
 ### E. Logout
 
@@ -522,7 +531,7 @@ Align with [state-management.md](./state-management.md). Additional auth rules:
 10. **`session.accessToken` exposed to the browser.**
 11. **Legacy `oidc-client.ts` + debug session route** — confusion and leakage.
 12. **403 not in the recovery path** — retries and no sign-out (correct for real ACL 403; bad if 403 is used as “no cookie”).
-13. **Zero tests** for `forwardAuthHeader`, refresh terminal/transient, middleware, `useAuthStatus`, or 401 listener.
+13. **Thin tests** for the middleware handler, non-forced transient refresh and the OIDC branch of `forwardAuthHeader`.
 14. **`copyCookies` / single `set-cookie`** — fragile CANFAR SSO seeding.
 15. **Dependency patches** required for `basePath` OAuth.
 

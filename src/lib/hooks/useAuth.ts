@@ -67,10 +67,12 @@ export function useAuthStatus(options?: Omit<UseQueryOptions<AuthStatus>, 'query
     ...options,
   });
 
-  // In OIDC mode, directly return NextAuth session state (no React Query)
+  // In OIDC mode, directly return NextAuth session state (no React Query).
+  // `update()` sets status to 'loading' but keeps the session. Reporting that as
+  // signed out would make useLogoutReset reload the page on every session check.
   if (!isCanfar) {
     const oidcAuthStatus: AuthStatus =
-      status === 'authenticated' && session?.user
+      status !== 'unauthenticated' && session?.user
         ? {
             authenticated: true,
             user: {
@@ -86,7 +88,7 @@ export function useAuthStatus(options?: Omit<UseQueryOptions<AuthStatus>, 'query
     // Return in React Query format for compatibility
     return {
       data: oidcAuthStatus,
-      isLoading: status === 'loading',
+      isLoading: status === 'loading' && !session,
       isError: false,
       error: null,
       refetch: () => Promise.resolve({ data: oidcAuthStatus }),
